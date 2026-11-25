@@ -28,6 +28,7 @@ LINKS=(
     ".git-templates            $HOME/.git-templates"
     "git/ignore                $HOME/.config/git/ignore"
     "alacritty/themes          $HOME/.config/alacritty/themes"
+    "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
 )
 
 DRY_RUN=0
