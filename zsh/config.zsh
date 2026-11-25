@@ -148,12 +148,12 @@ zstyle ':completion::complete:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh
 # 補完リストの表示間隔を狭くする
 setopt list_packed
 # github-cliの補完
-eval "$(gh completion -s zsh)"
+command -v gh >/dev/null 2>&1 && eval "$(gh completion -s zsh)"
 # ##### 補完関連 #######
 
 # direnv
 export EDITOR=code
-eval "$(direnv hook zsh)"
+command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 
 # GitHub CLI
 export GIT_EDITOR=vim
@@ -196,7 +196,15 @@ export MISE_PYTHON_GITHUB_ATTESTATIONS=false
 # claude code はネイティブ版(~/.local/bin)を使う。node/miseのバージョンに依存させない
 export PATH="$HOME/.local/bin:$PATH"
 
-# gcp-cli
-source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"
-source "$(brew --prefix)/share/google-cloud-sdk/completion.zsh.inc"
+# gcp-cli（Homebrew の google-cloud-sdk が入っているときだけ）
+if command -v brew >/dev/null 2>&1; then
+  gcloud_sdk="$(brew --prefix)/share/google-cloud-sdk"
+  [ -f "$gcloud_sdk/path.zsh.inc" ] && source "$gcloud_sdk/path.zsh.inc"
+  [ -f "$gcloud_sdk/completion.zsh.inc" ] && source "$gcloud_sdk/completion.zsh.inc"
+  unset gcloud_sdk
+fi
 
+# circleci
+if command -v circleci >/dev/null 2>&1; then
+  eval "$(circleci completion zsh)"
+fi
