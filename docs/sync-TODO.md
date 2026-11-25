@@ -202,4 +202,22 @@ import の空振りの確認（2026-11-25、Claude Code 2.1.332）:
 - AquaSKK の辞書パスが個人 PC の実際の場所と合っているかを確かめる手順がある
 - push はユーザーの指示を受けてから。push 前に `make check-private` が 0 件
 
-**進み具合**: 未着手
+2026-11-25 にユーザーの指示で足した条件:
+
+- README に `DOTFILES_PROFILE=work` のとき `make brew-bundle-work` になることが書いてある
+- ローカルファイルの表に `~/.config/spotlight-priority-files`・`Brewfile.local` も入っている。社名・社内ホスト・社内スキル名を README に書かない
+- Step 6 の申し送りの注意（画面から変えた設定は生成した settings.json に書かれ、次の `make claude-settings` で消える。先に `make claude-settings-diff`、残す変更は base か company へ）が README にある
+- `setup.sh` が git 管理外の `alfred/sync.sh` を source しない。Alfred の Sync folder を GUI で移す手順が README にある。既存 PC では `git pull --rebase` で追跡を外した `alfred/` が作業ツリーから消えるので、pull より前に移す
+- `setup.sh` は `~/.claude/settings.json` が無いときだけ `make claude-settings` を流し、あるときは `make claude-settings-diff` を表示して案内するだけ（ユーザーが選択）。jq が無ければ生成せず案内だけを出す
+- 未確認の点のラベルは、ユーザーの指示の言葉どおり【未確認】にする（CLAUDE.md の【未検証】は調査報告のラベルなので、README には当てない）
+- 未検証の点（新しい Mac での `brew trust` の要否、`npx skills add` の入れ直し、Alacritty の新しい書式を個人 PC の版が読めるか）が README に「未確認」と分かる形で残っている
+- README の構成はユーザーが承認した（8 節）。文体は CLAUDE.md の日本語の規則に従う
+
+**進み具合**: 完了（83265a6・21bd4bb・cb283c4）
+
+申し送り:
+
+- 照合は 1 回目が FAIL（既存 PC の手順に Alfred の退避が無い）、直して 2 回目が PASS。alfred/ は Step 1 で追跡を外したので、既存 PC で `git pull --rebase` すると作業ツリーから消える。旧 `alfred/sync.sh` は Alfred の設定フォルダを `~/dotfiles/alfred` へのリンクにしていたので、README では pull の前に写しを取り、Sync folder を外へ移す手順にした
+- 承認した構成に無い手作業を 2 つ README に足した。setup.sh は submodule を取らない（clone に `--recursive` が無い）ので、SSH 鍵を登録してから `git submodule update --init`（`.gitconfig` が https を ssh に書き換えるため）。Node は mise で入れるので setup.sh の時点では npx が無いことが多く、`mise install` のあと npx の 2 行を手で流す
+- 仕事用 PC の macOS には `/usr/bin/jq` があった。新しい Mac で brew より前に jq があるかは分からないので、setup.sh は jq が無ければ案内だけにした
+- 既存の問題（今回は直していない）: setup.sh は Homebrew を入れたあと `.zprofile` に `brew shellenv` を書き足すだけで、今のシェルでは eval しない。新しい Mac では直後の `make brew-bundle` が brew を見つけられず止まるおそれがある（【推論】。試していない）。また、書き足し先の `~/.zprofile` は link.sh が張ったリンクなので、リポジトリの `zsh/.zprofile` が書き換わる
