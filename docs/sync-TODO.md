@@ -170,10 +170,28 @@ import の空振りの確認（2026-11-25、Claude Code 2.1.332）:
 - 着手前に、ユーザー単位の `~/.claude/settings.local.json` が現行版の Claude Code で読まれるかを公式ドキュメントで確認し、結果をここに書いた。読まれるならそちらで分け、以下の jq マージは不要
 - （マージ方式の場合）`claude/settings.base.json`（汎用・公開）と `~/.claude/settings.company.json`（ローカル）を `make claude-settings` が jq で深くマージし、`~/.claude/settings.json` を実体で書き出す。絶対パスは `$HOME` から展開する
 - `make claude-settings-diff` が、現在の `~/.claude/settings.json` と生成結果の差分を表示する
+- （ユーザーの承認で追加）statusline-command.sh を `claude/` に取り込み、link.sh の対応表から `~/.claude/statusline-command.sh` へリンクする
 - 生成した settings.json で Claude Code が起動し、`/model` 等の表示が生成前と同じ
 - base に仕事用のマーケットプレイス・プラグイン・`autoMode.environment` が入っていない
 
-**進み具合**: 未着手
+ユーザー単位の `settings.local.json` の確認（2026-11-25、Claude Code 2.1.332）:
+
+- 公式ドキュメント（context7 の `/websites/code_claude`。permissions のページの "When your local settings file needs trust"）に、`~/.claude/settings.local.json` は local scope なので、ホームディレクトリそのもので起動したセッションでしか読まれない、全プロジェクトに効かせるなら `~/.claude/settings.json` に書く、とある。settings のページのスコープ表も、local は `.claude/settings.local.json`（プロジェクト単位）だけを挙げている
+- 実際に試した。`~/.claude/settings.local.json` に `{"model":"haiku"}` だけを書き、`claude -p "say ok" --output-format json` の `modelUsage` を見た。`~/dotfiles` で起動すると `claude-opus-5-5`（読まれない）、`~` で起動すると `claude-haiku-5-5`（読まれる）。試したファイルは消した
+- 読まれないので、jq マージ方式にした（ユーザーが選択）
+
+**進み具合**: 完了（024d17c・d8f0b58）
+
+申し送り:
+
+- 振り分けは 2026-11-25 にユーザーが承認した。base: env・WebSearch／WebFetch の allow・mylogin を守る deny 3 行・git の ask・model・git 確認のインラインフック・guard-edits・todo-context・statusLine・公式プラグイン 3 つ・alwaysThinkingEnabled 等の表示設定。company（`~/.claude/settings.company.json`、作成済み）: 仕事用スキルの allow・deny、Stop の stop-verify、仕事用のマーケットプレイスとプラグイン、`autoMode.environment`
+- マージ（`scripts/claude-settings.sh`）は、オブジェクトを再帰、配列を base の後ろに company を連結（重複は除く）、スカラーは company が勝つ。jq の `*` は配列を上書きするので使っていない。company が無ければ base だけで生成する
+- base に絶対パスは無い。コマンドは `"$HOME/..."` と書き、実行時にシェルに展開させる（既存のフックと同じ書き方。生成時の置換はしていない）
+- statusline-command.sh を `claude/` に取り込み、link.sh でリンクした。元の実体は `~/.claude-backup-20261125/statusline-command.sh` に移した
+- 仕様の外で足した挙動: 生成結果が今のファイルと同じなら何もしない。違えば元のファイルを `~/.claude` の外の `~/.claude-backup-YYYYMMDD/` に移してから書く（同名があれば `.1`・`.2` と連番）。入力・出力・退避先は環境変数 `CLAUDE_SETTINGS_BASE`・`CLAUDE_SETTINGS_COMPANY`・`CLAUDE_SETTINGS_OUT`・`CLAUDE_SETTINGS_BACKUP_DIR` で差し替えられる（試験用）。`--diff` はキーの順序を無視して値の違いだけを見る
+- 仕事用 PC では、生成前との差分は statusLine の 1 行（絶対パス → `$HOME`）だけだった。置き換え前の settings.json は `~/.claude-backup-20261125/settings.json` にある。消していない。生成した settings.json は最初 600 になっていたので 644 に戻し、スクリプトも 644 で書くよう直した
+- 生成前後に `claude -p`（`--output-format stream-json --debug hooks`）で、Bash を 3 本（echo・`git commit --dry-run`・`my_print_defaults`）試させて比べた。モデル（claude-opus-5-5）・PreToolUse の 2 本と Stop の stop-verify が動いた回数・拒否された 2 本・スキル数・エージェント・プラグインの顔ぶれが同じだった。違いはプラグインの並び順だけ（base の後ろに company を足すため）。statusLine は、生成後のコマンドに JSON を渡して生成前と同じ出力になることを確かめた。対話画面の `/model` 表示は見ていない
+- Step 7 への申し送り: `/config`・`/model`・プラグインの有効化などを画面から変えると、生成した settings.json に直接書かれ、次の `make claude-settings` で消える。README に「先に `make claude-settings-diff` で確かめ、残したい変更は base か company に移す」と書く。`setup.sh` からはまだ `make claude-settings` を呼んでいない
 
 ## Step 7: 個人 PC での反映手順を README に書く
 
