@@ -1,0 +1,6 @@
+[tools]
+node = "24.17.0"
+
+[settings]
+# go は asdf で管理するため mise からは完全に無視させる
+disable_tools = ["go"]

@@ -29,6 +29,7 @@ LINKS=(
     "git/ignore                $HOME/.config/git/ignore"
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
+    "config/mise/config.toml   $HOME/.config/mise/config.toml"
 )
 
 DRY_RUN=0
