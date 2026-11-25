@@ -3,3 +3,6 @@
 .zcompdump*
 .zcompcache/
 .zsh_sessions/
+
+# Alfred は本体の Sync folder で管理する
+alfred/
