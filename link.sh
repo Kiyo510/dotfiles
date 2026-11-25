@@ -1,50 +1,87 @@
 #!/bin/bash
+#
+# dotfiles のシンボリックリンクを張る。何度流しても同じ結果になる。
+#
+#   ./link.sh            リンクを張る
+#   ./link.sh --dry-run  何が起きるかだけ表示する（ファイルは触らない）
+#
+# リンク先に実体（ファイル・ディレクトリ）があれば <リンク先>.bak-YYYYMMDD に退避してから張る。
+# 既に正しいリンクなら何もしない。
 
-set -exu
+set -eu
 
-PROJECT_ROOT=$HOME/dotfiles
-ZSH_DIR=$PROJECT_ROOT/zsh
-VIM_DIR=$PROJECT_ROOT/vim
-PHPSTORM_DIR=$PROJECT_ROOT/phpstorm
-TMUX_DIR=$PROJECT_ROOT/tmux
+DOTFILES="$(cd "$(dirname "$0")" && pwd)"
 
-echo "deploy starting..."
+# リンク元（dotfiles からの相対パス） → リンク先
+# ~/.zcompdump は zsh の生成物なので入れない
+LINKS=(
+    ".zshrc                    $HOME/.zshrc"
+    "zsh/.zshenv               $HOME/.zshenv"
+    "zsh/.zprofile             $HOME/.zprofile"
+    "zsh/.manurc               $HOME/.manurc"
+    "vim/.vimrc                $HOME/.vimrc"
+    "vim/.gitcommit.vim        $HOME/.gitcommit.vim"
+    "tmux/.tmux.conf           $HOME/.tmux.conf"
+    "phpstorm/.ideavimrc       $HOME/.ideavimrc"
+    ".gitconfig                $HOME/.gitconfig"
+    ".commit_template          $HOME/.commit_template"
+    ".git-templates            $HOME/.git-templates"
+    "git/ignore                $HOME/.config/git/ignore"
+    "alacritty/themes          $HOME/.config/alacritty/themes"
+)
 
-link_directory() {
-    local from="$1"
-    local to="$2"
+DRY_RUN=0
+[[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
 
-    if [[ -d $from ]]; then
-        if [[ -L "$to" ]]; then
-            echo "Directory "$to" already exists as a link, skipping link"
-        elif [[ -d "$to" ]]; then
-            echo 1>&2 "Directory "$to" exists but is not a link"
-            echo 1>&2 "Aborting due to unexpected state!"
-            exit 1
-        else
-            echo "Linking directory $from to $to"
-            ln -sf "$from" "$to"
-        fi
+TODAY="$(date +%Y%m%d)"
+changed=0
+backed_up=0
+
+run() {
+    if (( DRY_RUN )); then
+        echo "  (dry-run) $*"
+    else
+        "$@"
     fi
 }
 
-link_dotfiles() {
-    cd "$1"
-
-    for f in .??*; do
-        [[ "$f" == ".git" ]] && continue
-        [[ "$f" == ".github" ]] && continue
-        [[ "$f" == ".gitignore" ]] && continue
-        [[ "$f" == ".gitconfig.local.template" ]] && continue
-        [[ "$f" =~ .ssh|.aws|.DS_Store|.gitmodules|^\.idea$|^\.vscode$ ]] && continue
-        ln -snfv "$1/$f" ~/
+backup_path() {
+    local dst="$1" bak="$1.bak-$TODAY" n=1
+    while [[ -e "${bak}" || -L "${bak}" ]]; do
+        bak="${dst}.bak-$TODAY.$n"
+        n=$((n + 1))
     done
+    echo "${bak}"
 }
 
-link_dotfiles "$PROJECT_ROOT"
-link_dotfiles "$ZSH_DIR"
-link_dotfiles "$VIM_DIR"
-link_dotfiles "$PHPSTORM_DIR"
-link_dotfiles "$TMUX_DIR"
+for entry in "${LINKS[@]}"; do
+    read -r rel dst <<<"$entry"
+    src="$DOTFILES/${rel}"
 
-echo "success!"
+    if [[ ! -e "${src}" ]]; then
+        echo "skip     ${dst}（リンク元 ${rel} がありません）" >&2
+        continue
+    fi
+
+    if [[ -L "${dst}" && "$(readlink "${dst}")" == "${src}" ]]; then
+        continue
+    fi
+
+    if [[ -L "${dst}" ]]; then
+        echo "relink   ${dst}（$(readlink "${dst}") → ${src}）"
+        run rm "${dst}"
+    elif [[ -e "${dst}" ]]; then
+        bak="$(backup_path "${dst}")"
+        echo "backup   ${dst} → ${bak}"
+        run mv "${dst}" "${bak}"
+        backed_up=$((backed_up + 1))
+    else
+        echo "link     ${dst} → ${src}"
+        run mkdir -p "$(dirname "${dst}")"
+    fi
+
+    run ln -s "${src}" "${dst}"
+    changed=$((changed + 1))
+done
+
+echo "変更 ${changed} 件・退避 ${backed_up} 件$( (( DRY_RUN )) && echo '（dry-run）')"

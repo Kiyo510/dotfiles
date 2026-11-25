@@ -26,6 +26,10 @@ deploy:
 	@./link.sh
 	@echo "---------------Finished Successfully.---------------"
 
+.PHONY: deploy-dry-run
+deploy-dry-run:
+	@./link.sh --dry-run
+
 .PHONY: check-private
 check-private:
 	@./scripts/check-private-words.sh
