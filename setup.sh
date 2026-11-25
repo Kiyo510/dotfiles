@@ -44,7 +44,6 @@ fi
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/vscode/sync.sh"
 source "$PROJECT_ROOT/alfred/sync.sh"
-source "$PROJECT_ROOT/alacritty/sync.sh"
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 source "$PROJECT_ROOT/git/sync.sh"
 source "$PROJECT_ROOT/asdf/go/sync.sh"

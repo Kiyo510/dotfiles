@@ -10,12 +10,6 @@ sync-vscode:
 	@cd vscode/ && ./sync.sh
 	@echo "--------------------Finished Successfully.--------------------"
 
-.PHONY: sync-alacritty
-sync-alacritty:
-	@echo "------------------Start Sync Alacritty Settings.-----------------"
-	@cd alacritty/ && ./sync.sh
-	@echo "--------------------Finished Successfully.--------------------"
-
 .PHONY: brew-bundle
 brew-bundle:
 	brew bundle --file=$(HOME)/dotfiles/Brewfile
