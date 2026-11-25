@@ -26,6 +26,10 @@ deploy:
 	@./link.sh
 	@echo "---------------Finished Successfully.---------------"
 
+.PHONY: check-private
+check-private:
+	@./scripts/check-private-words.sh
+
 # .PHONY: shellcheck
 # shellcheck:
 # 	shellcheck ./vscode/*.sh ./zsh/.zprofile ./zsh/.zshenv .zshrc
