@@ -16,7 +16,7 @@
   | zsh・vim・tmux・git・`.ideavimrc` | 継続 |
   | `Brewfile` / `Brewfile.work` | 共通と仕事用に分け、両方公開。社名が分かる tap だけローカルへ |
   | `~/.config/mise/config.toml` | 追加 |
-  | `~/.config/karabiner/karabiner.json` | 追加 |
+  | `~/.config/karabiner/karabiner.json` | 入れない（既定値だけで同期する設定が無い。2026-11-25 に Step 3 で決定） |
   | `~/.config/alacritty/alacritty.toml` | 追加。`sync.sh` 方式からリンク方式へ |
   | `~/.config/nvim` | 別リポジトリのまま。対象外 |
   | VSCode | `vscode/sync.sh` で継続 |
@@ -85,26 +85,24 @@
 - `vim/skk.sh` は使っていないので削除した（未追跡だったのでコミットは無い）
 - 仕事固有語チェックは `git ls-files -z` でファイル名を受け取る。日本語名のファイルが、エスケープされて対象から漏れないようにするため
 
-## Step 3: mise・karabiner・alacritty を取り込む
+## Step 3: mise・alacritty を取り込む（karabiner は外した）
 
 **完了条件**
 
-- `config/mise/config.toml`・`config/karabiner/karabiner.json`・`config/alacritty/alacritty.toml` が dotfiles にあり、Step 2 の対応表から `~/.config/...` にリンクされる
+- `config/mise/config.toml`・`config/alacritty/alacritty.toml` が dotfiles にあり、Step 2 の対応表から `~/.config/...` にリンクされる
 - `alacritty/sync.sh` と `make sync-alacritty` を削除し、リンク方式に一本化
-- `mise ls` が取り込み前と同じ結果を返す。Karabiner-Elements が設定を読み込める（GUI で確認）
-- karabiner の `automatic_backups/`・`assets/` は取り込まない
+- `mise ls` が取り込み前と同じ結果を返す
+- ~~karabiner の取り込み・GUI での読み込み確認~~（2026-11-25 にユーザーの判断で karabiner を管理対象から外した）
 
-**進み具合**: 完了（eb73e47・73c72d8・df74bcd）
+**進み具合**: 完了（eb73e47・73c72d8。karabiner は df74bcd で取り込んだあと 1396a9b で外した）
 
 申し送り:
 
-- karabiner は `karabiner.json` ではなく `~/.config/karabiner` ディレクトリごと `config/karabiner` にリンクした。公式ドキュメント（https://karabiner-elements.pqrs.org/docs/manual/misc/configuration-file-path/）が「ディレクトリへリンクし、karabiner.json を直接リンクしない」と指示しているため。実際に `karabiner_cli --select-profile` で保存させると karabiner.json の inode が変わった（置き換え保存）ので、ファイル単位のリンクなら外れていた
-- ディレクトリごとリンクしたので、`automatic_backups/`・`assets/` は `config/karabiner/` の中に実体で置かれる。「取り込まない」は「git 管理に入れない」の意味とし、`.gitignore` で除いた（2026-11-25 にユーザーと決定）。仕事用 PC では元の `assets/`・`automatic_backups/` を `config/karabiner/` にコピー済み
-- Karabiner 15 は保存時に既定値と同じ項目を省く。元の karabiner.json（8721 バイト、F1〜F12・デバイス 4 台の既定値を含む）は、Settings でキーボード種別 ANSI を選んで保存し直した 246 バイト版にしてコミットした。元の内容は `config/karabiner/automatic_backups/karabiner_20261125.json` と `~/.config/karabiner.bak-20261125/` にある
-- 「Karabiner が設定を読み込める」の確認範囲: Settings が `~/.config/karabiner` のリンクを通して dotfiles 側の karabiner.json を読み書きした（キーボード種別の保存が dotfiles 側に反映され、リンクも残った）。仕事用 PC では Karabiner の常駐サービス（Non-Privileged Agents・Privileged Daemons）がログイン項目で無効になっており（ログは 2025-05-21 で止まっている）、キーの割り当てが効くかは確かめていない。個人 PC で常駐が有効なら、そちらで Function keys・Devices の表示を確かめる
+- karabiner は一度ディレクトリごとリンクして取り込んだ（df74bcd）が、外した（1396a9b）。karabiner.json はキーボード種別 ANSI 以外すべて既定値で、`complex_modifications.rules` も空、仕事用 PC では常駐サービス（ログイン項目の Non-Privileged Agents・Privileged Daemons）が無効で 2025-05-21 から動いていない。ユーザーが「たいした設定をしていないなら外してよい」と判断した。`~/.config/karabiner` は実体のディレクトリに戻してある
+- 今後 karabiner を取り込むなら、`karabiner.json` ではなく `~/.config/karabiner` ディレクトリをリンクする。公式ドキュメント（https://karabiner-elements.pqrs.org/docs/manual/misc/configuration-file-path/）がそう指示しており、`karabiner_cli --select-profile` で保存させると karabiner.json の inode が変わった（置き換え保存）ので、ファイル単位のリンクは外れる。Karabiner 15 は保存時に既定値と同じ項目を省くので、取り込んだファイルは保存のたびに縮む
 - alacritty.toml は、`sync.sh` のリンクが外れて実体になっていた `~/.config/alacritty/alacritty.toml`（新しい書式の `[general]` の import・`[terminal.shell]`）の内容を採用した。個人 PC の Alacritty が古い版なら、この書式を読めない可能性がある
 - テーマの submodule は `alacritty/themes` のまま動かしていない
-- 仕事用 PC の退避は 3 件（`~/.config/alacritty/alacritty.toml.bak-20261125`・`~/.config/mise/config.toml.bak-20261125`・`~/.config/karabiner.bak-20261125/`）。消していない
+- 仕事用 PC の退避は 3 件（`~/.config/alacritty/alacritty.toml.bak-20261125`・`~/.config/mise/config.toml.bak-20261125`・`~/.config/karabiner.bak-20261125/`）。消していない。karabiner の元の 8721 バイト版は `~/.config/karabiner.bak-20261125/` と `~/.config/karabiner/automatic_backups/karabiner_20261125.json` にある
 - `mise ls` は取り込み前・リンク後・コミット後で同じ出力だった（evidence はセッションのスクラッチパッドにあり、リポジトリには残していない）
 
 ## Step 4: Brewfile を共通と仕事用に振り分ける
