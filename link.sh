@@ -30,6 +30,22 @@ LINKS=(
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
     "config/mise/config.toml   $HOME/.config/mise/config.toml"
+    # Claude Code: 汎用のものだけ 1 個ずつリンクする。仕事用（CLAUDE.company.md・仕事用スキル等）は ~/.claude に実体のまま置く
+    "claude/CLAUDE.md                          $HOME/.claude/CLAUDE.md"
+    "claude/agents/Explore.md                  $HOME/.claude/agents/Explore.md"
+    "claude/agents/spec-verifier.md            $HOME/.claude/agents/spec-verifier.md"
+    "claude/agents/evidence-verifier.md        $HOME/.claude/agents/evidence-verifier.md"
+    "claude/hooks/guard-edits.sh               $HOME/.claude/hooks/guard-edits.sh"
+    "claude/hooks/metrics-report.sh            $HOME/.claude/hooks/metrics-report.sh"
+    "claude/hooks/todo-context.sh              $HOME/.claude/hooks/todo-context.sh"
+    "claude/rules/tdd.md                       $HOME/.claude/rules/tdd.md"
+    "claude/skills/cloudwatch-logs-cost        $HOME/.claude/skills/cloudwatch-logs-cost"
+    "claude/skills/logical-commits             $HOME/.claude/skills/logical-commits"
+    "claude/skills/mac-library-cleanup         $HOME/.claude/skills/mac-library-cleanup"
+    "claude/skills/restore-claude-tmux         $HOME/.claude/skills/restore-claude-tmux"
+    "claude/skills/skill-review                $HOME/.claude/skills/skill-review"
+    "claude/skills/spotlight-reindex-fix       $HOME/.claude/skills/spotlight-reindex-fix"
+    "claude/skills/squash-commits              $HOME/.claude/skills/squash-commits"
 )
 
 DRY_RUN=0
