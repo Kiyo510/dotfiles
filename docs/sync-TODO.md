@@ -81,7 +81,7 @@
 - 仕様の外で足した挙動: `make deploy-dry-run`（`./link.sh --dry-run`）で何が起きるかを先に表示する。リンク先が別の場所を指すリンクなら、退避せずに張り直す。同じ日に退避先が既にあれば `.bak-YYYYMMDD.1` のように連番をずらす。リンク元が無ければ警告して飛ばす。語リストの場所は環境変数 `DOTFILES_PRIVATE_WORDS` で差し替えられる（テスト用）
 - 語リストが無いとき、`scripts/check-private-words.sh` は 1 で終わる。`make check-private` 経由だと make が `Error 1` と表示し、make 自身は 2 で終わる（make の仕様）
 - 仕事用 PC の `~` は 13 件とも既に正しいリンクだったので、退避は 0 件だった。退避と張り直しは一時ディレクトリを HOME にして確かめた
-- 旧 link.sh が張った `~/.zcompdump` → `~/dotfiles/.zcompdump` のリンクは残っている。表には入れていないので、今後 deploy しても触らない。消すかどうかは未決
+- 旧 link.sh が張った `~/.zcompdump` → `~/dotfiles/.zcompdump` のリンクは削除した（2026-11-25）。compinit は `$ZDOTDIR/.zcompdump` に書くので使われていなかった。リポジトリ内の古い `.zcompdump.LP*`（ホスト名・PID 付きの一時ファイル）も削除した
 - `vim/skk.sh` は使っていないので削除した（未追跡だったのでコミットは無い）
 - 仕事固有語チェックは `git ls-files -z` でファイル名を受け取る。日本語名のファイルが、エスケープされて対象から漏れないようにするため
 
