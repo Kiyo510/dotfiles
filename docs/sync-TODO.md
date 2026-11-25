@@ -55,7 +55,13 @@
 - `vim -c 'echo g:eskk#large_dictionary.path' -c q` が macSKK 側のパスを返す
 - 仕事固有語チェック（Step 2 で作る。Step 1 時点では `grep -rniFf ~/.dotfiles-private-words --exclude-dir=.git .`）が 0 件
 
-**進み具合**: 未着手
+**進み具合**: 完了（733c8e8〜2a9b5ad の 12 コミット。最後の実装コミットは 2a9b5ad）
+
+申し送り:
+
+- 仕事固有語チェックの `grep` は、Claude Code のシェルでは ugrep（`.gitignore` を尊重し、バイナリを除外）に置き換わる。素の grep で `.` を流すと、git 管理外の `zsh/local.zsh`・`alfred/` と、`alacritty/themes/images/*.png` のバイナリに当たる。Step 2 の `scripts/check-private-words.sh` は、対象を「`git ls-files` の追跡ファイルと、ignore されていない未追跡ファイル」に絞り、`grep -I` でバイナリを除く
+- Alfred は今も `~/Library/Application Support/Alfred/prefs.json` の `current` が `~/dotfiles/alfred/Alfred.alfredpreferences` を指している。git 管理からは外したが、ファイルはリポジトリのディレクトリに残っている。Sync folder を別の場所へ移すのは Alfred の GUI で行う（未実施）
+- `vim/skk.sh` は未追跡のまま。Step 2 で要否を決める
 
 ## Step 2: link.sh を対応表方式に書き直す
 
