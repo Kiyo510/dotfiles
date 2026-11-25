@@ -10,9 +10,16 @@ sync-vscode:
 	@cd vscode/ && ./sync.sh
 	@echo "--------------------Finished Successfully.--------------------"
 
+# 共通の Brewfile だけを入れる。入っていて Brewfile に無いものは消さない
 .PHONY: brew-bundle
 brew-bundle:
-	brew bundle --file=$(HOME)/dotfiles/Brewfile
+	brew bundle --file=$(CURDIR)/Brewfile
+
+# 共通＋仕事用。社名が分かる tap などは git 管理外の Brewfile.local に置き、あれば入れる
+.PHONY: brew-bundle-work
+brew-bundle-work: brew-bundle
+	brew bundle --file=$(CURDIR)/Brewfile.work
+	@if [ -f $(CURDIR)/Brewfile.local ]; then brew bundle --file=$(CURDIR)/Brewfile.local; fi
 
 .PHONY: deploy
 deploy:
