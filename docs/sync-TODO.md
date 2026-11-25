@@ -112,10 +112,21 @@
 - `brew bundle dump --file=-` の出力と既存 `Brewfile` の差分を、ユーザーとの対話で「共通／仕事用／不要」に振り分けた
 - `Brewfile`（共通）と `Brewfile.work`（仕事用）がある。社名が分かる tap はどちらにも無い（必要ならローカルの `Brewfile.local`、`.gitignore` 対象）
 - `make brew-bundle` は共通だけ、`make brew-bundle-work` は共通＋仕事用を入れる
-- 両ファイルに `brew bundle check --file=...` が通る（仕事用 PC で）
+- 両ファイルに `brew bundle check --file=... --no-upgrade` が通る（仕事用 PC で）。更新待ちは問わず、入っているかだけを見る（2026-11-25 にユーザーが決定）
 - `brew bundle cleanup` はどこからも呼ばない
 
-**進み具合**: 未着手
+**進み具合**: 完了（534225d・78ce841）
+
+申し送り:
+
+- 振り分けは 2026-11-25 にユーザーと決めた。仕事用は mas のアプリ 2 つだけで（名前から勤務先が推せるので git 管理外の `Brewfile.local` に置いた）、aws 系・DB クライアント・Slack・PhpStorm なども共通に入れた。不要として外したのは、入っていない cask 5 つ（google-chat・lg-onscreen-control・mysqlworkbench・notion・pdfelement）、廃止・内蔵済み・中身の無い tap 10 個、nvm・nodebrew・python@3.9〜3.11・cmatrix・figlet・bison@2.7、npm の corepack
+- VSCode 拡張は Brewfile から外し、`vscode/extensions`（`vscode/sync.sh`）に一本化した
+- 社名が分かる tap は無かった。仕事用の mas のアプリ 2 つは `Brewfile.local` に置いた（仕事用 PC に作成済み）。`.gitignore` には入れてあり、`make brew-bundle-work` はあれば入れる
+- Homebrew 7 は信頼していない tap の formula を読まないので、`brew bundle dump` に trivy・dockle・terraform・qmk の 2 つ・assume-role が出ない。Brewfile には手で足してある。新しい Mac で `brew bundle` がこれらを入れられるか（`brew trust <tap>` が要るか）は未検証
+- 素の `brew bundle dump` は asdf の go シム（`~/.asdf/shims/go` が `asdf: not found`）で落ちるので、`--no-go` を付けて取った
+- `trash` は `link: false` をやめ、dump どおり `trash-cli`（`link: true`）にした
+- setup.sh は `DOTFILES_PROFILE=work` のとき `make brew-bundle-work`、それ以外は `make brew-bundle` を呼ぶ。Step 7 の README に書く
+- `make brew-bundle` は既定で更新も入れる。2026-11-25 時点で約 50 件の更新が出ているので、流すとそれらが上がる
 
 ## Step 5: Claude Code の CLAUDE.md・スキル・agents・hooks・rules を汎用部分だけ取り込む
 
