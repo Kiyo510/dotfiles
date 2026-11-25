@@ -31,6 +31,16 @@ deploy:
 deploy-dry-run:
 	@./link.sh --dry-run
 
+# ~/.claude/settings.json を claude/settings.base.json と ~/.claude/settings.company.json（ローカル）のマージで生成する。
+# /config などで settings.json を直接変えていると上書きで消えるので、先に claude-settings-diff で確かめる
+.PHONY: claude-settings
+claude-settings:
+	@./scripts/claude-settings.sh
+
+.PHONY: claude-settings-diff
+claude-settings-diff:
+	@./scripts/claude-settings.sh --diff
+
 .PHONY: check-private
 check-private:
 	@./scripts/check-private-words.sh
