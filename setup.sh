@@ -46,6 +46,17 @@ if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
     fi
 fi
 
+# Claude Code の ~/.claude/settings.json は、無いとき（新しい Mac）だけ生成する。
+# 既にあれば /config などで画面から変えた設定を消さないよう、差分を見せるだけにする
+if ! command -v jq >/dev/null 2>&1; then
+    echo "jq がないので ~/.claude/settings.json を生成していません（jq を入れてから make claude-settings を流す）" >&2
+elif [ ! -e "$HOME/.claude/settings.json" ]; then
+    make -C "$PROJECT_ROOT" claude-settings
+else
+    make -C "$PROJECT_ROOT" claude-settings-diff
+    echo "~/.claude/settings.json が既にあるので生成していません。上の差分を確かめ、残したい変更を base か company に移してから make claude-settings を流す" >&2
+fi
+
 # Claude Code の外部スキル（~/.agents/skills に入り、~/.claude/skills からリンクされる）は dotfiles に入れず、ここで入れ直す
 # https://github.com/vercel-labs/skills
 if command -v npx >/dev/null 2>&1; then
