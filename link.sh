@@ -39,6 +39,7 @@ LINKS=(
     "claude/hooks/metrics-report.sh            $HOME/.claude/hooks/metrics-report.sh"
     "claude/hooks/todo-context.sh              $HOME/.claude/hooks/todo-context.sh"
     "claude/rules/tdd.md                       $HOME/.claude/rules/tdd.md"
+    "claude/statusline-command.sh              $HOME/.claude/statusline-command.sh"
     "claude/skills/cloudwatch-logs-cost        $HOME/.claude/skills/cloudwatch-logs-cost"
     "claude/skills/logical-commits             $HOME/.claude/skills/logical-commits"
     "claude/skills/mac-library-cleanup         $HOME/.claude/skills/mac-library-cleanup"
