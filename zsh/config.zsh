@@ -158,11 +158,11 @@ eval "$(direnv hook zsh)"
 # GitHub CLI
 export GIT_EDITOR=vim
 
-# node
-export PATH=$HOME/.nodebrew/current/bin:$PATH
-export NVM_DIR="$HOME/.nvm"
-[ -s "/usr/local/opt/nvm/nvm.sh" ] && \. "/usr/local/opt/nvm/nvm.sh"  # This loads nvm
-[ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/usr/local/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
+# node (mise管理に移行したためnodebrewは無効化。mise activate(L190付近)がnode/pnpmを提供する)
+# export PATH=$HOME/.nodebrew/current/bin:$PATH
+# export NVM_DIR="$HOME/.nvm"
+# [ -s "/usr/local/opt/nvm/nvm.sh" ] && \. "/usr/local/opt/nvm/nvm.sh"  # This loads nvm
+# [ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/usr/local/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
 
 # mattermost
 ulimit -n 8096
@@ -170,9 +170,31 @@ ulimit -n 8096
 # rust
 export PATH=$HOME/.cargo/bin:$PATH
 
-# gRPC
-# export PATH=$PATH:$(go env GOPATH)/bin
-export PATH="$PATH:$(asdf where golang)/packages/bin"
+# gcc
+export PATH="/opt/homebrew/opt/avr-gcc@8/bin:$PATH"
+
+# asdf (0.16+ / Go版リライト。asdf.sh は廃止されたため shims を PATH に追加する方式へ変更)
+# go のバージョン管理は asdf に任せる（node/pnpm/python は mise が管理。mise側は disable_tools=["go"]）
+export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
+
+# The following lines have been added by Docker Desktop to enable Docker CLI completions.
+fpath=(~/.docker/completions $fpath)
+autoload -Uz compinit
+compinit
+# End of Docker CLI completions
+
+# gRPC (asdf-golang で入れた go 製CLIの bin を PATH へ。未インストール版だと asdf where が失敗するためガード)
+golang_path="$(asdf where golang 2>/dev/null)/packages/bin"
+[ -d "$golang_path" ] && export PATH="$PATH:$golang_path"
+
+# mise
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+export MISE_PYTHON_GITHUB_ATTESTATIONS=false
+
+# claude code はネイティブ版(~/.local/bin)を使う。node/miseのバージョンに依存させない
+export PATH="$HOME/.local/bin:$PATH"
 
 # gcp-cli
 source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"
