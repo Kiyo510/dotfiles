@@ -9,3 +9,7 @@ zsh/local.zsh
 
 # Alfred は本体の Sync folder で管理する
 alfred/
+
+# Karabiner-Elements が ~/.config/karabiner（＝config/karabiner）に作る生成物・取り込み物
+config/karabiner/automatic_backups/
+config/karabiner/assets/
