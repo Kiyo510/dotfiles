@@ -1,1 +1,5 @@
 .zsh_history
+# zsh が ZDOTDIR（このリポジトリ）に作る生成物
+.zcompdump*
+.zcompcache/
+.zsh_sessions/
