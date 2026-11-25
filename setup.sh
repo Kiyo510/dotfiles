@@ -30,10 +30,22 @@ fi
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/link.sh"
 
-if ! command -v brew >/dev/null 2>&1; then
+# Homebrew のインストーラは今のシェルの PATH を通さないので、ここで shellenv を読む。
+# ログインシェルでは zsh/.zprofile が読む。~/.zprofile はそこへのリンクなので追記しない（追記するとリポジトリのファイルが変わる）
+load_brew() {
+    for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [ -x "$brew_bin" ]; then
+            eval "$("$brew_bin" shellenv)"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if ! command -v brew >/dev/null 2>&1 && ! load_brew; then
     # Install homebrew: https://brew.sh/
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    echo "eval '$(/opt/homebrew/bin/brew shellenv)'" >> "$HOME/.zprofile"
+    load_brew || { echo "Homebrew を入れたが brew が見つからない" >&2; exit 1; }
 fi
 
 # 前回のコミットと比較してBrewfileに差分が無ければskipする
