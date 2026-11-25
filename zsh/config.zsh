@@ -35,7 +35,7 @@ alias -g B='`git branch -a | peco --prompt "GIT BRANCH>" | head -n 1 | sed -e "s
 alias -g H='`curl -sL https://api.github.com/users/Kiyo510/repos | jq -r ".[].full_name" | peco --prompt "GITHUB REPOS>" | head -n 1`'
 alias gbdgr='(){git branch | grep $1 | xargs git branch -d}'
 alias gad='git rm $(git ls-files --deleted)'
-# terminalでは動くのに何故かaliasでは動かないがとりあえずメモ程度に書いておく 
+# terminalでは動くのに何故かaliasでは動かないがとりあえずメモ程度に書いておく
 alias ghprco='gh pr list | peco | awk "{print $1}" | xargs gh pr checkout'
 
 # dateをGUN Linux仕様にしたので、エイリアスを貼る
@@ -89,7 +89,7 @@ export HISTSIZE=50000
 export SAVEHIST=500000000
 
 # 重複を除外して履歴を保持
-setopt HIST_IGNORE_ALL_DUPS 
+setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_EXPIRE_DUPS_FIRST
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_SPACE
