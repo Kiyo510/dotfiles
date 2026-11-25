@@ -59,7 +59,7 @@ fi
 
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/vscode/sync.sh"
-source "$PROJECT_ROOT/alfred/sync.sh"
+# Alfred は dotfiles で管理しない。Alfred の設定画面（Advanced → Syncing）で Sync folder を指定する
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 source "$PROJECT_ROOT/git/sync.sh"
 source "$PROJECT_ROOT/asdf/go/sync.sh"
