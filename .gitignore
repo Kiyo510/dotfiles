@@ -6,6 +6,7 @@
 
 # マシン固有・公開しない設定
 zsh/local.zsh
+Brewfile.local
 
 # Alfred は本体の Sync folder で管理する
 alfred/

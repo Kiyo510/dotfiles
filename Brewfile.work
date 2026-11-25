@@ -1,0 +1,2 @@
+# 仕事用 PC だけで入れるもの。共通の Brewfile と合わせて make brew-bundle-work で入れる
+# 仕事用の mas のアプリは、名前から勤務先が推せるので git 管理外の Brewfile.local に置く
