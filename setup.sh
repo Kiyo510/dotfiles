@@ -38,7 +38,12 @@ fi
 
 # 前回のコミットと比較してBrewfileに差分が無ければskipする
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
-    brew bundle --file="$PROJECT_ROOT/Brewfile"
+    # 仕事用 PC では DOTFILES_PROFILE=work で流し、共通＋仕事用を入れる
+    if [ "${DOTFILES_PROFILE:-}" = "work" ]; then
+        make -C "$PROJECT_ROOT" brew-bundle-work
+    else
+        make -C "$PROJECT_ROOT" brew-bundle
+    fi
 fi
 
 cd "$PROJECT_ROOT"
