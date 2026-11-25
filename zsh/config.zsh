@@ -208,3 +208,6 @@ fi
 if command -v circleci >/dev/null 2>&1; then
   eval "$(circleci completion zsh)"
 fi
+
+# マシン固有・公開しない設定（git 管理外）。あれば読み込む
+[ -f "${ZDOTDIR:-$HOME}/zsh/local.zsh" ] && source "${ZDOTDIR:-$HOME}/zsh/local.zsh"
