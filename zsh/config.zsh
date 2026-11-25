@@ -143,6 +143,8 @@ setopt complete_in_word
 zstyle ':completion:*:default' menu select=1
 # キャッシュの利用による補完の高速化
 zstyle ':completion::complete:*' use-cache true
+# キャッシュは dotfiles の外に置く（ZDOTDIR が dotfiles のため、既定だとリポジトリ内に作られる）
+zstyle ':completion::complete:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
 # 補完リストの表示間隔を狭くする
 setopt list_packed
 # github-cliの補完
