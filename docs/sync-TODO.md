@@ -141,7 +141,27 @@
 - `*.bak-*` ファイルは取り込まない
 - `make check-private` が 0 件
 
-**進み具合**: 未着手
+import の空振りの確認（2026-11-25、Claude Code 2.1.332）:
+
+- 公式ドキュメント（context7 の `/websites/code_claude`、memory のページ）には、`@path` の import・`@~/...` のホーム相対パス・外部 import の承認ダイアログの記述はあるが、import 先が無いときの挙動は書かれていない
+- 一時 HOME で試そうとしたが、認証情報が見つからず `Not logged in` で止まった。API キーは扱わない方針なので、この方法はやめた
+- 代わりにプロジェクト単位で試した。信頼済みの `~/dotfiles/.tmp-importtest-missing/CLAUDE.md` に、合言葉その1・存在しない `@~/.claude/CLAUDE.company-nonexistent-test.md`・存在する `@./present.md`（合言葉その2）を書き、`claude -p` で合言葉を聞いた。2 つとも答え、終了コード 0、エラー・警告も出なかった。存在しない import を外した対照も同じ結果だった（スクラッチパッドに置いた CLAUDE.md は、対照でも読まれなかった。置き場所が原因で、import の空振りとは関係ない）
+- ユーザー単位でも試した。リンクを張り替えたあと、`~/.claude/CLAUDE.company.md` がある状態と、一時的に別名にした状態で、`~/dotfiles` から `claude -p` を流した。ある状態では公開側の節（シェル）と company 側の節（アーティファクトの共有）の両方が読まれた。別名にした状態では company 側の節だけが無くなり、エラーは出ず、終了コードは 0 だった。どちらの状態でも、スキル（汎用 7 個・仕事用・外部のもの）とエージェント 3 つは一覧に出た
+
+**進み具合**: 完了（1e57343・1256e29・8048afd・a36aab8）
+
+申し送り:
+
+- 振り分けは 2026-11-25 にユーザーが承認した。汎用で取り込んだのは CLAUDE.md・agents 3 つ（Explore・spec-verifier・evidence-verifier）・hooks 3 つ（guard-edits・metrics-report・todo-context）・rules/tdd.md・スキル 7 つ（cloudwatch-logs-cost・logical-commits・mac-library-cleanup・restore-claude-tmux・skill-review・spotlight-reindex-fix・squash-commits）
+- 仕事用として `~/.claude` に実体のまま残したもの: `CLAUDE.company.md`（新規）・`rules/` の仕事用ファイル（tdd.md から切り出した、共有テスト用 DB と stop-verify の部分。新規）・`hooks/stop-verify.sh`・`hooks/skill-addendum.sh`・仕事用のスキル（名前は公開側に書かない）。`skills/synced/`（claude.ai からの同期）・`.idea/`・`agents/` の `.bak-*` は取り込んでいない
+- CLAUDE.md の「CloudWatch Logs の取得は費用を抑える」節は company 側へ移した。スキル cloudwatch-logs-cost は汎用として公開側にある（ユーザーの判断）
+- evidence-verifier は `tools:` を列挙せず、`disallowedTools: Write, Edit, NotebookEdit` にした。接続されている Slack・Jira・Confluence の MCP をそのまま引き継ぎ、MCP が無ければ「照合できない（MCP が未接続）」として導入を促す（ユーザーの希望）。社名入りの MCP サーバー名を公開側に書かないため
+- spotlight-reindex-fix の優先ファイル（仕事で毎日使うファイル）は公開側に書かず、ローカルの `~/.config/spotlight-priority-files`（1 行 1 パス）から読むようにした。仕事用 PC には作成済み。無ければ優先取り込みは何もしない。照合でこの漏れが見つかった（語リストに無い語で、`make check-private` では拾えなかった）ので、`~/.dotfiles-private-words` に語を足した
+- logical-commits の「テスト用 DB を共有している」手順は、公開側では環境を問わない書き方にし、具体的な確かめ方は `~/.claude/rules/` の環境用ファイルに任せた
+- 置き換え前の実体 15 件は `~/.claude-backup-20261125/` に同じ構成で退避した（`~/.claude` の中に `.bak-*` を残すと、スキルやエージェントを二重に読み込むおそれがあるため、link.sh の退避ではなく手で移した）。消していない
+- 外部スキル（`~/.agents/skills`、mattpocock/skills の 14 個と coji/natural-japanese）は `setup.sh` が `npx skills add ... -g -a claude-code -y` で入れ直す。`~/.claude/skills` からリンクされていなかった find-skills は入れない。新しい Mac で実際に流しての確認はしていない
+- Step 6 への申し送り: 今の `settings.json` の hooks は `stop-verify.sh`（仕事用）を Stop に登録している。base settings には入れず、company 側に置く。guard-edits.sh・todo-context.sh は汎用なので base でよい。skill-addendum.sh は settings.json から呼ばれていない
+- 既存の問題（今回は直していない）: `setup.sh` は git 管理外にした `alfred/sync.sh` を source しているので、新しい Mac では止まる。Step 7 で直す
 
 ## Step 6: settings.json を base とローカルのマージで生成する
 
