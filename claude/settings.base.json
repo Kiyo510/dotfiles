@@ -1,0 +1,82 @@
+{
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000"
+  },
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch"
+    ],
+    "deny": [
+      "Read(~/.mylogin.cnf)",
+      "Bash(*.mylogin.cnf*)",
+      "Bash(*my_print_defaults*)"
+    ],
+    "ask": [
+      "Bash(git commit)",
+      "Bash(git commit:*)",
+      "Bash(git push)",
+      "Bash(git push:*)"
+    ]
+  },
+  "model": "claude-opus-5-5",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd=$(jq -r '.tool_input.command // \"\"'); printf ' %s ' \"$cmd\" | grep -qE '[^[:alnum:]_]git([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|push)[[:space:]]' && printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"git commit / git push は必ず確認する設定です（複合コマンド含む）\"}}' || true"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/guard-edits.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/todo-context.sh\" precompact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/todo-context.sh\" compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "sh \"$HOME/.claude/statusline-command.sh\""
+  },
+  "enabledPlugins": {
+    "postman@claude-plugins-official": false,
+    "swift-lsp@claude-plugins-official": true,
+    "php-lsp@claude-plugins-official": true
+  },
+  "alwaysThinkingEnabled": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark-daltonized",
+  "switchModelsOnFlag": true
+}
