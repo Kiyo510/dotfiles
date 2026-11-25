@@ -30,9 +30,6 @@ LINKS=(
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
     "config/mise/config.toml   $HOME/.config/mise/config.toml"
-    # Karabiner-Elements は親ディレクトリを監視して設定を再読込するので、karabiner.json ではなく
-    # ディレクトリごとリンクする（https://karabiner-elements.pqrs.org/docs/manual/misc/configuration-file-path/）
-    "config/karabiner          $HOME/.config/karabiner"
 )
 
 DRY_RUN=0
