@@ -53,7 +53,7 @@
 - `zsh/config.zsh` にデプロイ用関数が無く、`zsh/local.zsh` にある（`local.zsh` は追跡されていない）
 - `zsh -i -c exit` がエラーを出さない。`circleci`・`gcloud` を PATH から外した状態（`env PATH=/usr/bin:/bin zsh -i -c exit` 等）でもエラーにならない
 - `vim -c 'echo g:eskk#large_dictionary.path' -c q` が macSKK 側のパスを返す
-- 仕事固有語チェック（Step 2 で作る。Step 1 時点では `grep -rniFf ~/.dotfiles-private-words --exclude-dir=.git .`）が 0 件
+- 仕事固有語チェック（Step 2 で作る。Step 1 時点では `{ git ls-files; git ls-files --others --exclude-standard; } | tr '\n' '\0' | xargs -0 command grep -IniFf ~/.dotfiles-private-words`）が 0 件。対象は公開される側（git 管理下と、ignore されていない未追跡ファイル）のテキストに限る。git 管理外の `zsh/local.zsh`・`alfred/` と、バイナリの偶然一致は対象外（2026-11-25 に決定）
 
 **進み具合**: 完了（733c8e8〜2a9b5ad の 12 コミット。最後の実装コミットは 2a9b5ad）
 
