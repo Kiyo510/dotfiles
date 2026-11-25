@@ -1,35 +1,135 @@
 # kiyo_dotfiles [![macos](https://github.com/Kiyo510/dotfiles/actions/workflows/macos.yml/badge.svg)](https://github.com/Kiyo510/dotfiles/actions/workflows/macos.yml)
 
-## Install
+仕事用と個人用の 2 台の Mac で同じ設定を使うための dotfiles。リポジトリは公開なので、仕事固有の設定は git 管理外のローカルファイルに置き、ここには汎用の設定だけを入れる。
 
-Run this:
+## 新しい Mac は setup.sh を 1 回流し、残りを手で仕上げる
+
+ここでいう「新しい Mac」は `~/dotfiles` がまだ無い Mac のこと。setup.sh は `~/dotfiles` の有無で動きを変え、無ければ clone から始める。
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-## Usage
-
-Setup:
-```bash
-make setup
-```
-
-Setting dotfiles symbolic link:
+仕事用 PC では `DOTFILES_PROFILE=work` を付けて流す。Homebrew が `make brew-bundle` ではなく `make brew-bundle-work`（共通＋仕事用）になる。
 
 ```bash
-make deploy
+DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
+setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode・macOS・git・Go の設定、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
 
-Install Brewfile:
+流し終えたら、次を手で行う。
+
+1. SSH 鍵を GitHub に登録し、submodule（Alacritty のテーマと tmux-resurrect）を取ってくる。setup.sh は submodule を取らないので、このままだと Alacritty のテーマと tmux の復元が空になる。`.gitconfig` が https を ssh に書き換えるので、鍵の登録が先になる
+
+   ```bash
+   cd ~/dotfiles && git submodule update --init
+   ```
+
+2. `mise install` で Node を入れる。setup.sh の時点では npx が無いことが多く、そのときは外部スキルを入れずに飛ばす。Node を入れたら、setup.sh の `npx -y skills add ...` の 2 行を手で流す（【未確認】下の「未確認のことが 3 つある」の節を参照）
+3. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
+4. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
+5. AquaSKK の辞書パスを確かめる（後述）
+
+## 既存の個人 PC は自分の変更をコミットしてから取り込む
+
+既存の PC では setup.sh を流さず、次の順に手で進める。setup.sh は `~/dotfiles` があると `git stash` してから pull し、stash を戻さないので、未コミットの変更が stash に入ったまま見えなくなる。
+
+pull の前に Alfred の設定を dotfiles の外へ移す。以前の setup.sh は Alfred の設定フォルダを `~/dotfiles/alfred` へのリンクにしていた。今は `alfred/` を git 管理から外したので、pull すると `~/dotfiles/alfred` のファイルが消え、Alfred の設定を失う。
 
 ```bash
-make brew-bundle
+ls -l ~/Library/Application\ Support/Alfred/      # Alfred.alfredpreferences が ~/dotfiles/alfred を指していないか
+cat ~/Library/Application\ Support/Alfred/prefs.json 2>/dev/null   # Sync folder を使っていれば current にパスがある
 ```
 
-Sync VSCode Settings:
+どちらかが `~/dotfiles/alfred` を指していたら、先に `cp -R ~/dotfiles/alfred ~/alfred-backup` で写しを取る。そのうえで Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Sync folder を dotfiles の外（写しの `~/alfred-backup` や iCloud Drive など）に移す。
 
 ```bash
-make sync-vscode
+cd ~/dotfiles
+git status                  # 未コミットの変更を確かめる
+git add -p && git commit    # 残したい変更は先にコミットする（要らなければ git restore で捨てる）
+git pull --rebase           # 衝突したら直して git rebase --continue
+git submodule update --init
+
+make deploy-dry-run         # 何が退避・リンクされるかを先に見る
+make deploy                 # リンク先に実体があれば <リンク先>.bak-YYYYMMDD に退避してから張る
+
+make claude-settings-diff   # 今の ~/.claude/settings.json と生成結果の差分を見る
+make claude-settings        # 残したい差分を base か company に移してから流す
+
+make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 ```
+
+`make brew-bundle` は足りないものを入れるだけでなく、入っているものの更新も入れる。更新が多いと時間がかかる。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
+
+取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 3 つある」の節にある Alacritty の版を確かめる。
+
+## 仕事固有の設定は git 管理外のローカルファイルに置く
+
+公開側のファイルは、次のローカルファイルを「あれば読む」だけにしている。どれも無くても動くので、個人 PC では作らなくてよい。
+
+| ファイル | 役割 | 無いとき |
+|---|---|---|
+| `~/dotfiles/zsh/local.zsh` | マシン固有の zsh の関数・環境変数。`zsh/config.zsh` の末尾で読む | 何も読まない |
+| `~/.claude/CLAUDE.company.md` | 仕事用の Claude Code への指示。`claude/CLAUDE.md` の末尾から `@` で読み込む | import が空振りするだけで、エラーは出ない |
+| `~/.claude/settings.company.json` | 仕事用の Claude Code の設定（権限・フック・プラグインなど）。`make claude-settings` が base とマージする | base だけで生成する |
+| `~/.dotfiles-private-words` | 公開してはいけない語のリスト（1 行 1 語）。`make check-private` が読む | `make check-private` が警告して失敗する。ほかには影響しない |
+| `~/.config/spotlight-priority-files` | スキル spotlight-reindex-fix で優先して索引させるファイル（1 行 1 パス） | 優先取り込みを何もしない |
+| `~/dotfiles/Brewfile.local` | 公開したくない tap・formula・mas のアプリ（仕事用の mas のアプリもここに置く） | `make brew-bundle-work` が飛ばす |
+
+`zsh/local.zsh` と `Brewfile.local` はリポジトリの中にあるが、`.gitignore` で除外している。
+
+## Claude Code の settings.json は生成物なので、画面で変えた設定は次の生成で消える
+
+`~/.claude/settings.json` は、公開側の `claude/settings.base.json` とローカルの `~/.claude/settings.company.json` を `make claude-settings` がマージして書き出す実体ファイル。`/config`・`/model`・プラグインの有効化などを画面から変えると、この生成済みファイルに直接書き込まれ、次に `make claude-settings` を流したときに消える。
+
+消えた版は `~/.claude-backup-YYYYMMDD/settings.json` に退避されるが、そこから拾い直すより、先に差分を見るほうが早い。
+
+1. `make claude-settings-diff` で、今の `settings.json` と生成結果の差分を見る
+2. 残したい変更を、汎用なら `claude/settings.base.json`、仕事用なら `~/.claude/settings.company.json` に移す
+3. もう一度 `make claude-settings-diff` で差分が消えたのを確かめてから `make claude-settings` を流す
+
+マージは、オブジェクトをキーごとに再帰、配列を base の後ろに company を連結（重複は除く）、それ以外の値は company を優先する。
+
+## 公開する前に make check-private で仕事固有語を探す
+
+push の前に `make check-private` を流し、0 件で終わることを確かめる。git 管理下のファイルと、ignore されていない未追跡ファイルのテキストから、`~/.dotfiles-private-words` の語を探す。語のリスト自体は公開しない。
+
+## AquaSKK の辞書パスが個人 PC の実際の場所と合っているかを確かめる
+
+vim の eskk は、macSKK の辞書があればそれを、無ければ AquaSKK の辞書を使う（`vim/.vimrc` の `g:eskk#large_dictionary`）。
+
+- macSKK: `~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L`
+- AquaSKK: `~/Library/Application Support/AquaSKK/SKK-JISYO.L`
+
+個人 PC で、辞書が実際にどこにあるかと、vim がどれを選んだかを見る。
+
+```bash
+ls -l ~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L \
+      ~/Library/Application\ Support/AquaSKK/SKK-JISYO.L
+vim -es -u ~/.vimrc -c 'verbose echo g:eskk#large_dictionary.path' -c 'qa!'
+```
+
+vim が表示したパスに `ls` でファイルがあれば合っている。どちらにも無い、または別の場所（`find ~/Library -name 'SKK-JISYO.L*' 2>/dev/null` で探す）にあるなら、`vim/.vimrc` の `s:skk_dict_aquaskk` をその場所に直す。
+
+## 新しい Mac と個人 PC では未確認のことが 3 つある
+
+仕事用 PC だけで作業したので、新しい Mac と個人 PC では次を試していない。
+
+- 【未確認】新しい Mac で `brew bundle` が信頼していない tap の formula（trivy・dockle・terraform・qmk の 2 つ・assume-role）を入れられるか。Homebrew 7 は信頼していない tap の formula を読まないので、`brew trust <tap>` が要るかもしれない。入らなかったら `brew trust` してから `make brew-bundle` を流し直す
+- 【未確認】setup.sh の `npx -y skills add ...` で、Claude Code の外部スキル（`~/.agents/skills`）を入れ直せるか。新しい Mac でも既存の個人 PC でも流していない
+- 【未確認】個人 PC の Alacritty が `config/alacritty/alacritty.toml` を読めるか。このファイルは `[general]` の `import` と `[terminal.shell]` を使う新しい書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った。`alacritty --version` が 0.14.0 より古ければ `brew upgrade --cask alacritty` で上げる
+
+## よく使う操作は make のターゲットにまとめてある
+
+| ターゲット | すること |
+|---|---|
+| `make setup` | `setup.sh` を流す |
+| `make deploy` | `link.sh` でシンボリックリンクを張る。何度流しても同じ結果になる |
+| `make deploy-dry-run` | `make deploy` で何が起きるかだけを表示する |
+| `make brew-bundle` | 共通の `Brewfile` を入れる（更新も入る） |
+| `make brew-bundle-work` | 共通＋`Brewfile.work`＋（あれば）`Brewfile.local` を入れる |
+| `make claude-settings` | `~/.claude/settings.json` を生成する。中身が変わるときだけ書き、元のファイルは退避する |
+| `make claude-settings-diff` | 今の `settings.json` と生成結果の差分を表示する |
+| `make check-private` | 公開側のファイルに仕事固有語が無いかを探す |
+| `make sync-vscode` | VSCode の設定と拡張を同期する |
