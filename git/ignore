@@ -126,3 +126,14 @@ fabric.properties
 
 # Built Visual Studio Code Extensions
 *.vsix
+
+##########################
+# Claude Code
+##########################
+**/CLAUDE.local.md
+**/.claude/settings.local.json
+
+##########################
+# asdf
+##########################
+.tool-versions
