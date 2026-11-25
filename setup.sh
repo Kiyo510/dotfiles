@@ -46,6 +46,17 @@ if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
     fi
 fi
 
+# Claude Code の外部スキル（~/.agents/skills に入り、~/.claude/skills からリンクされる）は dotfiles に入れず、ここで入れ直す
+# https://github.com/vercel-labs/skills
+if command -v npx >/dev/null 2>&1; then
+    npx -y skills add mattpocock/skills -g -a claude-code -y \
+        --skill caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
+                setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
+    npx -y skills add coji/natural-japanese -g -a claude-code -y --skill natural-japanese
+else
+    echo "npx がないので Claude Code の外部スキルを入れていません（Node を入れてから setup.sh を流し直す）" >&2
+fi
+
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/vscode/sync.sh"
 source "$PROJECT_ROOT/alfred/sync.sh"
