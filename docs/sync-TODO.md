@@ -1,0 +1,132 @@
+# dotfiles を最新化し、仕事用 PC と個人 PC で設定を同期する
+
+仕事用 PC に溜まった変更を取り込み、管理対象を広げて、2 台の Mac で同じ設定を使えるようにする。リポジトリは公開なので、仕事固有の設定（社名・社内ホスト・社内リポジトリ・デプロイ手順）は git 管理外のローカルファイルに置き、公開側には汎用の設定だけを入れる。
+
+## 決定事項
+
+- 仕事固有の設定は git 管理外のローカルファイルに分ける。公開側は「あれば読み込む」だけにする
+  - zsh: `zsh/local.zsh`（`.gitignore` 対象）を `config.zsh` の末尾で `[ -f ... ] && source`
+  - Claude: `~/.claude/CLAUDE.company.md` を公開側の `CLAUDE.md` 末尾から `@` で import
+  - Claude 設定: `~/.claude/settings.company.json` を base とマージ
+- 個人 PC の状態は未確認。個人 PC では「自分の変更をコミット → `git pull --rebase`」で取り込む
+- 管理範囲
+
+  | 対象 | 方針 |
+  |---|---|
+  | zsh・vim・tmux・git・`.ideavimrc` | 継続 |
+  | `Brewfile` / `Brewfile.work` | 共通と仕事用に分け、両方公開。社名が分かる tap だけローカルへ |
+  | `~/.config/mise/config.toml` | 追加 |
+  | `~/.config/karabiner/karabiner.json` | 追加 |
+  | `~/.config/alacritty/alacritty.toml` | 追加。`sync.sh` 方式からリンク方式へ |
+  | `~/.config/nvim` | 別リポジトリのまま。対象外 |
+  | VSCode | `vscode/sync.sh` で継続 |
+  | `~/.claude` | 汎用のものだけ個別リンク |
+  | Alfred | 外す（Alfred 本体の Sync folder を使う） |
+  | `gh/hosts.yml`・`~/.ssh`・AWS 設定 | 入れない |
+
+- リンクは `link.sh` を「対応表を宣言して順に張る」方式に書き直す。リンク先に実体があれば `*.bak-YYYYMMDD` に退避してから張る。何度流しても同じ結果にする
+- `ZDOTDIR=$HOME/dotfiles` は変えない。生成物（`.zcompdump*`・`.zsh_sessions/`・`.zcompcache/`）は `.gitignore` で除外する。補完キャッシュは `cache-path` で `~/.cache/zsh/zcompcache` に移し、リポジトリ内に作らない
+- push は全段階が終わってから、ユーザーの指示で 1 回だけ。push 前に仕事固有語のチェックを流す
+- 仕事固有語のリストは `~/.dotfiles-private-words`（git 管理外、1 行 1 語）に置き、公開側のチェックスクリプトはそのファイルを読むだけにする。語そのものを公開リポジトリに書かない
+
+## Step 1: 生成物を除外し、未コミットの差分を共通とローカルに振り分ける
+
+既存の未コミット差分の振り分け:
+
+| 変更 | 行き先 |
+|---|---|
+| `.gitconfig` の `insteadOf`（https → ssh） | 共通 |
+| `.zshrc` の `asdf.sh` 読み込み削除 | 共通 |
+| `git/ignore` の Claude local ファイル・`.tool-versions` | 共通 |
+| `tmux` の extended-keys | 共通 |
+| `config.zsh` の mise（nodebrew・nvm の無効化を含む）・asdf 0.16 対応（gRPC の `asdf where` のガードを含む）・`~/.local/bin`・Docker 補完・jump_middle と履歴削除の無効化・avr-gcc | 共通 |
+| `config.zsh` の circleci 補完・gcloud・gh 補完・direnv | 共通。入っているときだけ読む（circleci・gh・direnv は `command -v`、gcloud は `brew` があり SDK の `.inc` ファイルがあるとき） |
+| `config.zsh` 末尾のデプロイ用関数 3 つ | `zsh/local.zsh` へ移す |
+| `vimrc` の SKK 辞書パス | 共通。macSKK の辞書があればそれ、なければ AquaSKK（`~/Library/Application Support/AquaSKK/SKK-JISYO.L`）を `filereadable()` で選ぶ |
+| Alfred | `git rm -r --cached alfred` し、`.gitignore` に追加 |
+| `vim/skk.sh`（未追跡・全行コメント） | 今回は触らない。Step 2 で link.sh を書き直すときに要否を決める |
+
+**完了条件**
+
+- `.gitignore` に `.zcompdump*`・`.zcompcache/`・`.zsh_sessions/`・`zsh/local.zsh`・`alfred/` が入っている
+- `git status --short` に `??` の生成物が出ない
+- `zsh/config.zsh` にデプロイ用関数が無く、`zsh/local.zsh` にある（`local.zsh` は追跡されていない）
+- `zsh -i -c exit` がエラーを出さない。`circleci`・`gcloud` を PATH から外した状態（`env PATH=/usr/bin:/bin zsh -i -c exit` 等）でもエラーにならない
+- `vim -c 'echo g:eskk#large_dictionary.path' -c q` が macSKK 側のパスを返す
+- 仕事固有語チェック（Step 2 で作る。Step 1 時点では `grep -rniFf ~/.dotfiles-private-words --exclude-dir=.git .`）が 0 件
+
+**進み具合**: 未着手
+
+## Step 2: link.sh を対応表方式に書き直す
+
+**完了条件**
+
+- `link.sh` の冒頭に「リンク元（dotfiles 内）→ リンク先」の対応表が 1 か所にまとまっている
+- 既存のリンク（`~/.zshrc`・`.zshenv`・`.zprofile`・`.vimrc`・`.gitcommit.vim`・`.tmux.conf`・`.ideavimrc`・`.manurc`・`.gitconfig`・`.commit_template`・`.git-templates`・`~/.config/git/ignore`・`~/.config/alacritty/themes`）がすべて表にある
+- `~/.zcompdump` へのリンクは表に入れない（生成物のため）
+- リンク先が実体ファイル・実体ディレクトリなら `*.bak-YYYYMMDD` に退避してからリンクする。既に正しいリンクなら何もしない
+- `make deploy` を 2 回続けて流し、2 回目に変更・退避が 1 件も出ない
+- 仕事固有語チェックを `scripts/check-private-words.sh` として用意し、`make check-private` で流せる。`~/.dotfiles-private-words` が無ければ警告して終了コード 1
+
+**進み具合**: 未着手
+
+## Step 3: mise・karabiner・alacritty を取り込む
+
+**完了条件**
+
+- `config/mise/config.toml`・`config/karabiner/karabiner.json`・`config/alacritty/alacritty.toml` が dotfiles にあり、Step 2 の対応表から `~/.config/...` にリンクされる
+- `alacritty/sync.sh` と `make sync-alacritty` を削除し、リンク方式に一本化
+- `mise ls` が取り込み前と同じ結果を返す。Karabiner-Elements が設定を読み込める（GUI で確認）
+- karabiner の `automatic_backups/`・`assets/` は取り込まない
+
+**進み具合**: 未着手
+
+## Step 4: Brewfile を共通と仕事用に振り分ける
+
+**完了条件**
+
+- `brew bundle dump --file=-` の出力と既存 `Brewfile` の差分を、ユーザーとの対話で「共通／仕事用／不要」に振り分けた
+- `Brewfile`（共通）と `Brewfile.work`（仕事用）がある。社名が分かる tap はどちらにも無い（必要ならローカルの `Brewfile.local`、`.gitignore` 対象）
+- `make brew-bundle` は共通だけ、`make brew-bundle-work` は共通＋仕事用を入れる
+- 両ファイルに `brew bundle check --file=...` が通る（仕事用 PC で）
+- `brew bundle cleanup` はどこからも呼ばない
+
+**進み具合**: 未着手
+
+## Step 5: Claude Code の CLAUDE.md・スキル・agents・hooks・rules を汎用部分だけ取り込む
+
+**完了条件**
+
+- `claude/CLAUDE.md`（汎用）を `~/.claude/CLAUDE.md` にリンク。末尾に `@~/.claude/CLAUDE.company.md` の import がある
+- 仕事向けの節（成果物の社内共有設定、ログ基盤のコスト規則、課題キーのリンク先の例など）は `~/.claude/CLAUDE.company.md`（実体・ローカル）へ移した
+- `CLAUDE.company.md` が無い環境で import が空振りしてもエラーにならないことを確認した（確認方法と結果をここに追記）
+- 自作スキルのうち汎用のものを `claude/skills/<名前>/` に置き、`~/.claude/skills/<名前>` へ 1 個ずつリンク。仕事用スキルは `~/.claude/skills` に実体のまま残す
+- 仕事固有語を例に含む汎用スキル・agents・hooks・rules は、例を一般化してから公開側へ入れた
+- `~/.agents/skills` 由来（外部インストール）のスキルは取り込まず、入れ直すコマンドを `setup.sh` に書いた
+- `*.bak-*` ファイルは取り込まない
+- `make check-private` が 0 件
+
+**進み具合**: 未着手
+
+## Step 6: settings.json を base とローカルのマージで生成する
+
+**完了条件**
+
+- 着手前に、ユーザー単位の `~/.claude/settings.local.json` が現行版の Claude Code で読まれるかを公式ドキュメントで確認し、結果をここに書いた。読まれるならそちらで分け、以下の jq マージは不要
+- （マージ方式の場合）`claude/settings.base.json`（汎用・公開）と `~/.claude/settings.company.json`（ローカル）を `make claude-settings` が jq で深くマージし、`~/.claude/settings.json` を実体で書き出す。絶対パスは `$HOME` から展開する
+- `make claude-settings-diff` が、現在の `~/.claude/settings.json` と生成結果の差分を表示する
+- 生成した settings.json で Claude Code が起動し、`/model` 等の表示が生成前と同じ
+- base に仕事用のマーケットプレイス・プラグイン・`autoMode.environment` が入っていない
+
+**進み具合**: 未着手
+
+## Step 7: 個人 PC での反映手順を README に書く
+
+**完了条件**
+
+- README に、新しい Mac と既存の個人 PC それぞれの手順がある（`git status` 確認 → 自分の変更をコミット → `git pull --rebase` → `make deploy` → `make claude-settings` → `make brew-bundle`）
+- ローカルファイル（`zsh/local.zsh`・`CLAUDE.company.md`・`settings.company.json`・`~/.dotfiles-private-words`）の役割と、無くても動くことが書いてある
+- AquaSKK の辞書パスが個人 PC の実際の場所と合っているかを確かめる手順がある
+- push はユーザーの指示を受けてから。push 前に `make check-private` が 0 件
+
+**進み具合**: 未着手
