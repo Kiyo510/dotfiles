@@ -18,9 +18,9 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 
 決まったプロファイルは `~/.config/dotfiles/profile` に保存されるので、2 回目以降は `DOTFILES_PROFILE` を付けなくてよい。プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まり、環境変数を付けるとファイルも書き換わる。端末でない（CI など）ときは確認せず personal にし、ファイルには書かない。
 
-setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode の拡張と macOS の設定、Go のツールの導入（asdf に go が入っているときだけ）、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、`mise install` で Node を入れてからの Claude Code の外部スキルの導入（`mise exec -- npx -y skills add ...`）、asdf で go を入れてからの Go のツールの導入（`asdf plugin add golang`・`asdf install`・`asdf/go/sync.sh`）、VSCode の拡張と macOS の設定、z の導入を行う。go の版は `asdf/.tool-versions`（golang の 1 行。`~/.tool-versions` にリンクする）で決まる。python は mise の担当なので、ここには書かず `config/mise/config.toml` に書く。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
 
-2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。外部スキルは `~/.agents/skills/<名前>` があれば飛ばす。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
+2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。`mise install` と `asdf install` は入っている版を入れ直さない。外部スキルは `~/.claude/skills/<名前>` があれば飛ばす。Go のツールは `go install <ツール>@latest` を毎回流す。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
 
 2 回目以降は、どのディレクトリからでも zsh の関数 `dotfiles-sync` で流せる。中身は `bash ~/dotfiles/setup.sh` で、`make setup` と同じ setup.sh を流す。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
 
@@ -32,10 +32,9 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。
    cd ~/dotfiles && git submodule update --init
    ```
 
-2. `mise install` で Node を入れる。setup.sh の時点では npx が無いことが多く、そのときは外部スキルを入れずに飛ばす。Node を入れたら、setup.sh の `npx -y skills add ...` の 2 行を手で流す（【未確認】下の「未確認のことが 2 つある」の節を参照）
-3. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
-4. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
-5. AquaSKK の辞書パスを確かめる（後述）
+2. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
+3. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
+4. AquaSKK の辞書パスを確かめる（後述）
 
 ## 既存の個人 PC は自分の変更をコミットしてから取り込む
 
@@ -70,7 +69,7 @@ make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
-取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 2 つある」の節にある Alacritty の版を確かめる。
+取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 1 つある」の節にある Alacritty の版を確かめる。
 
 ## 仕事固有の設定は git 管理外のローカルファイルに置く
 
@@ -120,12 +119,13 @@ vim -es -u ~/.vimrc -c 'verbose echo g:eskk#large_dictionary.path' -c 'qa!'
 
 vim が表示したパスに `ls` でファイルがあれば合っている。どちらにも無い、または別の場所（`find ~/Library -name 'SKK-JISYO.L*' 2>/dev/null` で探す）にあるなら、`vim/.vimrc` の `s:skk_dict_aquaskk` をその場所に直す。
 
-## 新しい Mac と個人 PC では未確認のことが 2 つある
+## 新しい Mac と個人 PC では未確認のことが 1 つある
 
 仕事用 PC だけで作業したので、新しい Mac と個人 PC では次を試していない。
 
-- 【未確認】setup.sh の `npx -y skills add ...` で、Claude Code の外部スキル（`~/.agents/skills`）を入れ直せるか。新しい Mac でも既存の個人 PC でも流していない
 - 【未確認】個人 PC の Alacritty が `config/alacritty/alacritty.toml` を読めるか。このファイルは `[general]` の `import` と `[terminal.shell]` を使う新しい書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った。`alacritty --version` が 0.14.0 より古ければ `brew upgrade --cask alacritty` で上げる
+
+Claude Code の外部スキルは、仕事用 PC の一時 HOME で `mise exec -- npx -y skills add coji/natural-japanese -g -a claude-code -y --skill natural-japanese` を流し、`~/.claude/skills/natural-japanese` に入ることを確かめた（2026-11-26、skills 1.9.0）。新しい Mac で setup.sh を最後まで流したことはまだ無い。
 
 ## よく使う操作は make のターゲットにまとめてある
 
