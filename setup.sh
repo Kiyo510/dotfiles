@@ -106,13 +106,61 @@ else
     update_dotfiles
 fi
 
+# プロファイル（work／personal）は DOTFILES_PROFILE → ~/.config/dotfiles/profile → 対話 → personal の順で決める。
+# 環境変数か対話で決めたときはファイルに書き、2 回目以降は付けずに流せるようにする。
+# 端末でない（CI や stdin を塞いだ実行）ときは聞かずに personal にし、ファイルには書かない（次に端末で流したときに聞くため）
+PROFILE_FILE="$HOME/.config/dotfiles/profile"
+
+save_profile() {
+    mkdir -p "$(dirname "$PROFILE_FILE")"
+    printf '%s\n' "$1" > "$PROFILE_FILE"
+    echo "プロファイル $1 を $PROFILE_FILE に書きました"
+}
+
+decide_profile() {
+    local saved="" answer=""
+    if [ -n "${DOTFILES_PROFILE:-}" ]; then
+        case "$DOTFILES_PROFILE" in
+            work|personal) ;;
+            *) echo "DOTFILES_PROFILE は work か personal にしてください（今は ${DOTFILES_PROFILE}）" >&2; exit 1 ;;
+        esac
+        PROFILE="$DOTFILES_PROFILE"
+        if [ ! -f "$PROFILE_FILE" ] || [ "$(cat "$PROFILE_FILE")" != "$PROFILE" ]; then
+            save_profile "$PROFILE"
+        fi
+        return 0
+    fi
+    if [ -f "$PROFILE_FILE" ]; then
+        saved="$(cat "$PROFILE_FILE")"
+        case "$saved" in
+            work|personal) PROFILE="$saved"; return 0 ;;
+            *) echo "$PROFILE_FILE の中身（${saved}）が work でも personal でもないので、決め直します" >&2 ;;
+        esac
+    fi
+    if [ -t 0 ]; then
+        printf 'プロファイルを personal（個人用）にしますか？ いいえなら work（仕事用）にします [Y/n]: '
+        read -r answer || answer=""
+        case "$answer" in
+            [Nn]|[Nn][Oo]|いいえ) PROFILE="work" ;;
+            *) PROFILE="personal" ;;
+        esac
+        save_profile "$PROFILE"
+    else
+        PROFILE="personal"
+        echo "端末でないので、プロファイルを聞かずに personal にします（${PROFILE_FILE} には書きません）"
+    fi
+}
+
+decide_profile
+echo "プロファイル: $PROFILE"
+
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/link.sh"
 
 # 前回のコミットと比較してBrewfileに差分が無ければskipする
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
-    # 仕事用 PC では DOTFILES_PROFILE=work で流し、共通＋仕事用を入れる
-    if [ "${DOTFILES_PROFILE:-}" = "work" ]; then
+    # work なら共通＋仕事用を入れる
+    if [ "$PROFILE" = "work" ]; then
         make -C "$PROJECT_ROOT" brew-bundle-work
     else
         make -C "$PROJECT_ROOT" brew-bundle
