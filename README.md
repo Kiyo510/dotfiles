@@ -33,7 +33,7 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）
 
 ## 既存の個人 PC は自分の変更をコミットしてから取り込む
 
-既存の PC では setup.sh を流さず、次の順に手で進める。setup.sh は `~/dotfiles` があると `git stash` してから pull し、stash を戻さないので、未コミットの変更が stash に入ったまま見えなくなる。
+既存の PC では、次の順に手で進める。setup.sh は `~/dotfiles` に未コミットの変更があると止まり、Alfred の設定フォルダが `~/dotfiles/alfred` を指していると写し（`~/alfred-backup-YYYYMMDD`）を取って止まる。master 以外のブランチでは pull しない。
 
 pull の前に Alfred の設定を dotfiles の外へ移す。以前の setup.sh は Alfred の設定フォルダを `~/dotfiles/alfred` へのリンクにしていた。今は `alfred/` を git 管理から外したので、pull すると `~/dotfiles/alfred` のファイルが消え、Alfred の設定を失う。
 

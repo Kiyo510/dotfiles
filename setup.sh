@@ -15,23 +15,9 @@ EOF
 set -eu
 
 PROJECT_ROOT="$HOME/dotfiles"
+ALFRED_DIR="$HOME/Library/Application Support/Alfred"
 
 echo "start setup..."
-if [ ! -d "$PROJECT_ROOT" ]; then
-    git clone https://github.com/Kiyo510/dotfiles.git "$PROJECT_ROOT"
-elif [ "${DOTFILES_NO_UPDATE:-}" = "true" ]; then
-    # CI では checkout した版をそのまま試すので、master に切り替えて pull しない
-    echo "$PROJECT_ROOT already downloaded. DOTFILES_NO_UPDATE=true なので更新しません"
-else
-    echo "$PROJECT_ROOT already downloaded. Updating..."
-    cd "$PROJECT_ROOT"
-    git stash
-    git checkout master
-    git pull origin master
-fi
-
-cd "$PROJECT_ROOT"
-source "$PROJECT_ROOT/link.sh"
 
 # Homebrew のインストーラは今のシェルの PATH を通さないので、ここで shellenv を読む。
 # ログインシェルでは zsh/.zprofile が読む。~/.zprofile はそこへのリンクなので追記しない（追記するとリポジトリのファイルが変わる）
@@ -45,11 +31,83 @@ load_brew() {
     return 1
 }
 
+# Homebrew を clone より先に入れる。まっさらな Mac には git が無く、Homebrew のインストーラが
+# Command Line Tools（Apple の git を含む）を入れるため。ここより前で git を使わない
 if ! command -v brew >/dev/null 2>&1 && ! load_brew; then
     # Install homebrew: https://brew.sh/
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     load_brew || { echo "Homebrew を入れたが brew が見つからない" >&2; exit 1; }
 fi
+
+# 以前の setup.sh は Alfred の設定フォルダを ~/dotfiles/alfred に置いていた。alfred/ は git 管理から外したので、
+# 古い版から pull すると ~/dotfiles/alfred が消え、Alfred の設定を失う。prefs.json の current と
+# 設定フォルダのリンク先のどちらかが ~/dotfiles/alfred を指していれば、写しを取って止まる
+alfred_uses_dotfiles() {
+    local current="" link=""
+    if [ -f "$ALFRED_DIR/prefs.json" ]; then
+        current="$(plutil -extract current raw -o - "$ALFRED_DIR/prefs.json" 2>/dev/null || true)"
+    fi
+    if [ -L "$ALFRED_DIR/Alfred.alfredpreferences" ]; then
+        link="$(readlink "$ALFRED_DIR/Alfred.alfredpreferences")"
+    fi
+    case "$current" in "$PROJECT_ROOT/alfred"|"$PROJECT_ROOT/alfred/"*) return 0 ;; esac
+    case "$link" in "$PROJECT_ROOT/alfred"|"$PROJECT_ROOT/alfred/"*) return 0 ;; esac
+    return 1
+}
+
+stop_for_alfred() {
+    local backup="$HOME/alfred-backup-$(date +%Y%m%d)"
+    if [ -e "$backup" ]; then
+        backup="$backup-$(date +%H%M%S)"
+    fi
+    echo "Alfred の設定フォルダが $PROJECT_ROOT/alfred を指しています。" >&2
+    if [ -d "$PROJECT_ROOT/alfred" ]; then
+        cp -R "$PROJECT_ROOT/alfred" "$backup"
+        echo "写しを $backup に取りました。" >&2
+    fi
+    echo "Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を Google Drive に移してから、もう一度流してください。" >&2
+    exit 1
+}
+
+# 未コミットの変更があれば止める（stash すると戻し忘れて見えなくなるので、しない）。
+# master 以外のブランチでは作業中とみなして pull しない。push していないコミットは --rebase で載せ直す
+update_dotfiles() {
+    cd "$PROJECT_ROOT"
+    if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+        echo "$PROJECT_ROOT に未コミットの変更があるので止めます。コミットするか捨ててから、もう一度流してください。" >&2
+        git status --short --untracked-files=no >&2
+        exit 1
+    fi
+    if alfred_uses_dotfiles; then
+        stop_for_alfred
+    fi
+    local branch
+    branch="$(git symbolic-ref --short -q HEAD || true)"
+    if [ "$branch" != "master" ]; then
+        echo "master 以外（${branch:-detached HEAD}）にいるので pull しません"
+        return 0
+    fi
+    if ! git pull --rebase origin master; then
+        if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
+            git rebase --abort
+        fi
+        echo "git pull --rebase origin master が失敗したので止めます（pull の前の状態に戻しました）。$PROJECT_ROOT で手で pull し、衝突を直してから、もう一度流してください。" >&2
+        exit 1
+    fi
+}
+
+if [ ! -d "$PROJECT_ROOT" ]; then
+    git clone https://github.com/Kiyo510/dotfiles.git "$PROJECT_ROOT"
+elif [ "${DOTFILES_NO_UPDATE:-}" = "true" ]; then
+    # CI では checkout した版をそのまま試すので pull しない
+    echo "$PROJECT_ROOT already downloaded. DOTFILES_NO_UPDATE=true なので更新しません"
+else
+    echo "$PROJECT_ROOT already downloaded. Updating..."
+    update_dotfiles
+fi
+
+cd "$PROJECT_ROOT"
+source "$PROJECT_ROOT/link.sh"
 
 # 前回のコミットと比較してBrewfileに差分が無ければskipする
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
