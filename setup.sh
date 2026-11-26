@@ -181,13 +181,15 @@ else
     echo "~/.claude/settings.json が既にあるので生成していません。上の差分を確かめ、残したい変更を base か company に移してから make claude-settings を流す" >&2
 fi
 
-# Claude Code の外部スキル（~/.agents/skills に入り、~/.claude/skills からリンクされる）は dotfiles に入れず、ここで入れ直す
+# Claude Code の外部スキルは dotfiles に入れず、ここで入れ直す
 # https://github.com/vercel-labs/skills
-# ~/.agents/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる
+# ~/.claude/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる。skills の古い版は ~/.agents/skills に入れて
+# ~/.claude/skills からリンクし、今の版（1.9.0）は -a claude-code だけだと ~/.claude/skills に直接コピーする。どちらでも ~/.claude/skills にある
+# （以前は ~/.agents/skills で判定していたので、今の版で入れたものを毎回入れ直していた）
 missing_skills() {
     local name
     for name in "$@"; do
-        if [ ! -e "$HOME/.agents/skills/$name" ]; then
+        if [ ! -e "$HOME/.claude/skills/$name" ]; then
             printf '%s\n' "$name"
         fi
     done
