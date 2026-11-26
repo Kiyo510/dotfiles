@@ -21,11 +21,11 @@ fi
 ln -s "${SCRIPT_DIR}/keybindings.json" "${VSCODE_SETTING_DIR}/keybindings.json"
 
 if [ -x "$(command -v code)" ]; then
-    cat <./extensions | while read -r line; do
-        code --install-extension "$line"
-    done
+    while read -r line; do
+        code --install-extension "$line" </dev/null
+    done <"${SCRIPT_DIR}/extensions"
 
-    code --list-extensions >extensions
+    code --list-extensions >"${SCRIPT_DIR}/extensions"
 else
     echo "VSCode is not installed."
 fi
