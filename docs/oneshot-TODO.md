@@ -189,7 +189,7 @@ setup.sh の流れ（目標）:
 - `make doctor`（`scripts/doctor.sh`）が次を確かめ、残っているものだけを表示する。何も無ければ「完了」とだけ出す。終了コードは常に 0
   - SSH 鍵が GitHub に登録されているか
   - Alfred の Sync folder が Google Drive を向いているか
-  - （work のとき）決定 12 のローカルファイルがそろっているか
+  - （work のとき）決定 12 のローカルファイルがそろっているか。ただし `~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks は確かめない（名前を公開できず、外部スキルも `~/.claude/skills` に実体で入るので、名前を出さない判定では欠けているかを見分けられないため。2026-11-26 にユーザーが選んだ）。README にその旨を書く
   - SKK の辞書（macSKK か AquaSKK の `SKK-JISYO.L`）があるか
   - `alacritty --version` が 0.14.0 以上か
   - `brew bundle check --no-upgrade` で入っていないもの（work なら仕事用も）
