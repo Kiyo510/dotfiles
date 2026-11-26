@@ -221,3 +221,31 @@ import の空振りの確認（2026-11-25、Claude Code 2.1.332）:
 - 承認した構成に無い手作業を 2 つ README に足した。setup.sh は submodule を取らない（clone に `--recursive` が無い）ので、SSH 鍵を登録してから `git submodule update --init`（`.gitconfig` が https を ssh に書き換えるため）。Node は mise で入れるので setup.sh の時点では npx が無いことが多く、`mise install` のあと npx の 2 行を手で流す
 - 仕事用 PC の macOS には `/usr/bin/jq` があった。新しい Mac で brew より前に jq があるかは分からないので、setup.sh は jq が無ければ案内だけにした
 - 照合で見つかった既存の問題を、ユーザーの指示で直した（47c7737）。setup.sh は Homebrew を入れたあと `.zprofile` に `brew shellenv` を書き足すだけで、今のシェルでは eval していなかったので、新しい Mac では直後の `make brew-bundle` が brew を見つけられずに止まっていた。今は `/opt/homebrew`・`/usr/local` の brew を探して eval し、PATH に無いが入っているときは入れ直さない。`~/.zprofile`（`zsh/.zprofile` へのリンク）への追記はやめた。`zsh/.zprofile` は既に `brew shellenv` を読んでいる。brew の部分だけを抜き出し、`env -i PATH=/usr/bin:/bin` で試した。直す前はインストール直後に終了コード 1、直したあとは brew が見つかった。インストーラを偽物に差し替え、「入れてから見つける」「入れても見つからない（終了コード 1）」の分岐も確かめた。本物の新しい Mac では試していない
+
+## Step 8: CI を今の形のまま直し、setup.sh が新しい Mac で最後まで流れるようにする
+
+2026-11-26 にユーザーが「CI の修正・追加は不要か」と聞き、調べた結果をもとに方針を選んだ。CI は案 B「今の形のまま直す」（setup.sh を丸ごと流す）。setup.sh は 3 点を直す。
+
+**完了条件**
+
+- `.github/workflows/macos.yml` の `runs-on` が、廃止された macos-13 ではなく、今あるイメージ（macos-15）になっている
+- `actions/checkout`・`actions/cache` が Node 24 で動く版（checkout v7・cache v6）になっている
+- キャッシュするパスが Apple シリコンの Homebrew（`/opt/homebrew`）になっている
+- CI が checkout した版で setup.sh を流す（GitHub から master を clone し直さない、master に切り替えて pull しない）。`setup.sh` は `DOTFILES_NO_UPDATE=true` のとき更新を飛ばし、未設定なら従来どおり master に切り替えて pull する
+- `HOMEBREW_BUNDLE_*_SKIP` の名前が今の Brewfile にある名前になっている
+- `setup.sh` が `vscode/sync.sh`・`asdf/go/sync.sh` を source せず、別のプロセスで流す。`vscode/sync.sh` は `vscode/` の中の settings.json・keybindings.json・extensions を使う。`asdf/go/sync.sh` は asdf に go が無ければ飛ばし、setup.sh を止めない
+- `git/sync.sh` を消し、setup.sh から呼ばない（link.sh の対応表が同じリンクを張る）
+- Brewfile の公式でない tap 5 つに `trusted: true` が付いている。README の「brew trust が要るか」の【未確認】を、確かめた結果に書き換えた
+- 一時 HOME で、CI と同じ形（`~/dotfiles` を checkout 先へのリンクにし、`DOTFILES_NO_UPDATE=true`、`SKIP_BREW_BUNDLE=true`）で setup.sh が終了コード 0 で最後まで流れる
+- `make check-private` が 0 件
+- 実際の GitHub Actions での実行は push のあとでしか確かめられない。push はユーザーの指示を待つ
+
+**進み具合**: 完了（b1ff68d・ecc3887・5c2a684・00a5a8b・eb4fac1・f1792be・995b790）
+
+申し送り:
+
+- 仕様を書く前に 4 コミット（b1ff68d〜00a5a8b）を積み、あとから仕様を書いて、全体をまとめて照合した（PASS）。順番が逆だった
+- 調べた結果（2026-11-26）: Actions の実行履歴は 0 件で、origin への最後の push は 2024-04-02。macos-13 イメージは 2025-12-04、macos-14 は 2026-11-02 に廃止され、今の macos-latest は macos-26 を指す。checkout@v4・cache@v4 は node20 で、Node 20 は 2026-09-23 にランナーから外れた。根拠は GitHub の changelog（2025-09-19 macos-13、2026-09-24 Node 20、2026-10-01 macos-14）と、`gh api` で読んだ各 action の action.yml
+- 仕様の外で変えたこと: 「Remove existing symlinks」（Intel の `/usr/local/bin`）とコメントアウトされていた zsh の読み込みテストを消した。キャッシュは `restore-keys` を外し、キーに `runner.arch` を足し、`hashFiles('Brewfile')` にした。キャッシュは「Brewfile が同じなら brew bundle を飛ばす」目印としてだけ効く（ヒットしても Cellar を戻すだけで、リンクはしない）。`/opt/homebrew/Cellar` は大きいので、リポジトリのキャッシュ上限（10 GB）に当たるかは push 後に見る
+- Homebrew 7.0.16 は公式でない tap の信頼が既定で必須（`HOMEBREW_REQUIRE_TAP_TRUST` の既定値が true）。仕事用 PC でも信頼済みの tap は 0 件で、`brew info aquasecurity/trivy/trivy` は拒否された。一時 Brewfile（tap 1 つと assume-role）で `brew bundle --no-upgrade` を流し、trust.json に `remind101/formulae` が登録され、そのあと `brew info` が通るのを確かめた。手元の trust.json にはこの 1 件が残っている。未導入の formula を新しい Mac で入れる場面は試していない
+- 一時 HOME で setup.sh を CI と同じ形で通した。`defaults`・`killall`・`npx`・`code`・`asdf` はスタブ、brew bundle は `SKIP_BREW_BUNDLE=true` で飛ばした。ランナー上で `killall Dock` などが通るか、brew bundle が全部入るか（時間・容量を含む）は push 後に CI で見る
