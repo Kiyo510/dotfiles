@@ -196,7 +196,15 @@ setup.sh の流れ（目標）:
 - setup.sh の最後で `make doctor` を流す
 - README の「AquaSKK の辞書パスを確かめる」と「未確認のこと（Alacritty）」の節を、`make doctor` の説明に置き換えた
 
-**進み具合**: 未着手
+**進み具合**: 完了（d6cbdb2・87ca1f2・ea5d64c・baaecd8）
+
+申し送り:
+
+- 試験は一時 HOME に作業ツリーを写し（`zsh/local.zsh`・`Brewfile.local` は持ち込まない）、`ssh`（状態ファイルがあれば「successfully authenticated」と終了コード 1）・`brew`（`bundle check` に、状態ファイルの行を本物と同じ「→ …」の形で標準エラーに出して終了コード 1）・`alacritty`（状態ファイルの版を出す）をスタブにし、`plutil` は本物を一時 HOME の中のファイルにだけ使って、`env -i` で `make doctor` を場面ごとに 2 回流した。項目ごとに「残っている／そろっている」の両方を流し（20 場面）、どの場面も 2 回とも exit=0、そろっている場面は「完了」の 1 行だけだった。setup.sh を最後まで流す試験（Step 7 の run.sh を縮めたもの）でも、末尾で doctor が走り、`~/.config/dotfiles/profile` の work が渡り、そのあと `exec zsh` に進んで exit=0。実機の `~/Library`・`~/.ssh`・Homebrew には触っていない。`brew bundle check --verbose` の出力の形は、この Mac の Homebrew 7.0.16 のソース（`Library/Homebrew/bundle/subcommand/check.rb`）を読んで合わせた。本物の brew では流していない（【未検証】。形が違っても「brew bundle check が失敗した」として 1 件出るので、「完了」にはならない）
+- 仕様に無いが入れたもの: alacritty が無い・`alacritty --version` から版を読めない・brew が無い・`prefs.json` が無い、をそれぞれ 1 件として出す（黙って「完了」にしないため）。案内の make のターゲットはプロファイルで変える（work なら `make brew-bundle-work`）。README の make のターゲット表に `make doctor` を足した（Step 10 の完了条件の 1 つを先に済ませた）
+- doctor は `ssh -T` を setup.sh と同じ `StrictHostKeyChecking=accept-new` で流すので、github.com に初めて繋ぐ HOME では `~/.ssh/known_hosts` に書く。setup.sh から流すときは setup.sh の `ssh -T` が先に書いている。Step 9 の「2 回目に変化が無い」の判定を作るときに意識する
+- Alfred の判定は `current` が `~/Library/CloudStorage/GoogleDrive-` で始まるかだけ。setup.sh（Step 7）は `alfred-sync-folder` のパスか `~/Library/CloudStorage/*/` の下（Dropbox なども含む）を使うので、Google Drive 以外へ向け直すと doctor は残っていると出す（決定 9 に合わせた）。【未検証】本物の Alfred 5 が `current` を `$HOME` から始まる絶対パスで書くか（`~` で書くと doctor が誤って出す）
+- doctor は `DOTFILES_PROFILE` が work／personal 以外なら personal として扱い、止まらない（setup.sh は止まる）。setup.sh からは決まった値を渡すので、ずれるのは単体の `make doctor` だけ
 
 ## Step 9: CI で setup.sh を 2 回流し、2 回目に変化が無いことを確かめる
 
