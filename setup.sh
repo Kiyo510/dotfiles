@@ -157,13 +157,16 @@ echo "プロファイル: $PROFILE"
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/link.sh"
 
-# 前回のコミットと比較してBrewfileに差分が無ければskipする
+# CI は Brewfile が前回と同じなら SKIP_BREW_BUNDLE=true で飛ばす。
+# 入っているものは更新しない（--no-upgrade。更新は make brew-upgrade）。
+# 1 つ入らなくても残りの設定は進めたいので、失敗しても止めずに標準エラーに出す。入らなかったものは brew bundle check で分かる
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
-    # work なら共通＋仕事用を入れる
-    if [ "$PROFILE" = "work" ]; then
-        make -C "$PROJECT_ROOT" brew-bundle-work
-    else
-        make -C "$PROJECT_ROOT" brew-bundle
+    if ! make -C "$PROJECT_ROOT" brew-bundle; then
+        echo "make brew-bundle が失敗しました。止めずに進めます（入らなかったものは brew bundle check --file=$PROJECT_ROOT/Brewfile で確かめる）" >&2
+    fi
+    # work なら仕事用も入れる。共通が失敗しても流す
+    if [ "$PROFILE" = "work" ] && ! make -C "$PROJECT_ROOT" brew-bundle-work-only; then
+        echo "make brew-bundle-work-only が失敗しました。止めずに進めます（brew bundle check --file=$PROJECT_ROOT/Brewfile.work で確かめる）" >&2
     fi
 fi
 
