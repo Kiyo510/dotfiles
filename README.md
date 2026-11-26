@@ -129,4 +129,4 @@ Claude Code の外部スキルは、仕事用 PC の一時 HOME で `mise exec -
 | `make claude-settings-diff` | 今の `settings.json` と生成結果の差分を表示する |
 | `make doctor` | 手作業が残っているものだけを一覧で出す（何も残っていなければ「完了」）。終了コードは常に 0 |
 | `make check-private` | 公開側のファイルに仕事固有語が無いかを探す |
-| `make sync-vscode` | VSCode の拡張を同期する（設定ファイルのリンクは `make deploy`） |
+| `make sync-vscode` | VSCode の拡張を同期し、入っている拡張の一覧を `vscode/extensions` に書き戻す（setup.sh は書き戻さない。設定ファイルのリンクは `make deploy`） |

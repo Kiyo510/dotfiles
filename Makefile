@@ -7,7 +7,7 @@ setup:
 .PHONY: sync-vscode
 sync-vscode:
 	@echo "------------------Start Sync VSCode Extensions.-----------------"
-	@cd vscode/ && ./sync.sh
+	@cd vscode/ && ./sync.sh --dump
 	@echo "--------------------Finished Successfully.--------------------"
 
 # 足りないものだけを入れ、入っているものは更新しない（setup.sh を何度流しても更新で時間がかからないように）。
