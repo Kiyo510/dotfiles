@@ -112,7 +112,12 @@ setup.sh の流れ（目標）:
 - 引数や環境変数（`DOTFILES_PROFILE` など）がそのまま setup.sh に渡る
 - `make setup` と同じものを流していることを README に書いた
 
-**進み具合**: 未着手
+**進み具合**: 完了（5e19314・173117c）
+
+申し送り:
+
+- 関数は `bash "$HOME/dotfiles/setup.sh" "$@"`。パスは setup.sh の `PROJECT_ROOT` に合わせ、実行ビットに頼らないよう bash で起こす。setup.sh は git や make を使う前に自分で `cd "$PROJECT_ROOT"` するので、どこから流しても同じに動く
+- 試験は一時 HOME の `~/dotfiles/setup.sh` を、受け取った引数・`$PWD`・`DOTFILES_PROFILE` を書き出すスタブにし、リポジトリの `zsh/config.zsh` を読んだ zsh（`zinit`・`compinit` は空の関数、`~/z/z.sh` は空ファイル）から、別のディレクトリで打った。空白入り・空文字の引数、前に付けた `DOTFILES_PROFILE=work`、export した環境変数がそのまま届き、前に付けた代入は呼び出し元に残らなかった。本物の setup.sh は通していない（2 回目の振る舞いは Step 3 と Step 9 の範囲）
 
 ## Step 5: Node・外部スキル・Go を setup.sh の中で入れる
 
