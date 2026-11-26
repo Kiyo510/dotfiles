@@ -150,7 +150,17 @@ setup.sh の流れ（目標）:
 - submodule は、SSH が通れば `git submodule update --init`、通らなければ `.gitconfig` の書き換えを外して https で取る
 - スタブ（`ssh`・`ssh-keygen`・`ssh-add`・`gh`）で、登録済み／新規／gh の認証を途中でやめた／端末でない、を試した。実際の鍵の作成と登録は、ユーザーの手元で 1 回確かめる（【未検証】として残す）
 
-**進み具合**: 未着手
+**進み具合**: 完了（c783602・7f30f0b）
+
+申し送り:
+
+- 試験は Step 5 の run.sh を縮めて流用し、一時 HOME で `ssh`（状態ファイルがあれば「successfully authenticated」と終了コード 1）・`ssh-keygen`（標準入力からパスフレーズを 1 行読む）・`ssh-add`・`gh`（未ログイン／権限なし／ログイン済み、login を途中でやめる、`ssh-key add` で登録済みにする）・`git`（`GIT_CONFIG_GLOBAL` の値を記録）をスタブにし、場面ごとに setup.sh を 2 回流した。端末ありは `script -q /dev/null`。完了条件の 4 通りに加えて、ログイン済みで `admin:public_key` が無い場面（refresh を通る）も試した。`~/.ssh/config` は、別の Host の塊がある既存の config に足りない 2 行だけが足され、どの場面でも 2 回目に重複しなかった
+- `GIT_CONFIG_GLOBAL=/dev/null` で https→ssh の書き換えが外れることは、本物の git 2.56.0 で、このリポジトリの `.gitconfig` を読む一時 HOME から submodule を取って確かめた（`GIT_SSH_COMMAND=false` でも取れ、付けない対照は ssh に行って失敗した）
+- 【未検証】本物の `ssh-keygen` のパスフレーズの対話（/dev/tty から 2 回読む）、本物の `gh auth status` の出力に `admin:public_key` が出るか、`gh ssh-key add` の直後に `ssh -T` が通るか。ユーザーの手元で次に setup.sh を流すときに確かめる。この Mac は既に SSH が通るので、鍵の処理は飛ばされるはず
+- 仕様に無いが入れたもの: `ssh -T` に `BatchMode=yes`・`StrictHostKeyChecking=accept-new`・`ConnectTimeout=10` を付けた。accept-new なので、端末でないとき（CI）も `~/.ssh/known_hosts` に github.com が書かれうる。Step 9 の「2 回目に変化が無い」の判定を作るときに意識する。`gh auth login` には `-h github.com -p ssh --skip-ssh-key` を付けた（`-p ssh` は gh の git_protocol を ssh にする。`--skip-ssh-key` は gh 自身の鍵のアップロードの問いを飛ばす）。`gh ssh-key add` の題名は `hostname -s`。submodule の取得が失敗しても標準エラーに出して進む
+- 未登録のまま流し直すと、`ssh-add` と gh の login はもう一度呼ばれる（続きからやり直すため）。鍵が既にあれば作り直さない。ユーザーが ssh-keygen で空のパスフレーズを入れると、パスフレーズ無しの鍵になる（拒んではいない）
+- 決定 6 の「最後に『未登録』と知らせる」は、今は失敗したその場で標準エラーに出すだけ。最後にまとめて出すのは Step 8 の `make doctor`
+- README は、手作業 1 番目の「submodule を手で取る」を「登録に失敗したら端末で流し直す」に直しただけ。「既存の個人 PC」の節にある `git submodule update --init` の行は Step 10 で消す
 
 ## Step 7: Alfred の Sync folder を Google Drive に向け直す
 
