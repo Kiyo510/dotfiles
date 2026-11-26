@@ -24,13 +24,13 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。
 
 2 回目以降は、どのディレクトリからでも zsh の関数 `dotfiles-sync` で流せる。中身は `bash ~/dotfiles/setup.sh` で、`make setup` と同じ setup.sh を流す。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
 
-流し終えたら、次を手で行う。
+setup.sh は最後に `make doctor` を流し、手作業が残っているものだけを一覧で出す（後述の「make doctor」の節）。何も残っていなければ「完了」とだけ出る。一覧に出たものを、次の手順で片づける。
 
 1. setup.sh が SSH 鍵の登録に失敗した（「SSH 鍵を GitHub に登録できませんでした」と出た）ときは、setup.sh を端末で流し直す。setup.sh は `ssh -T git@github.com` が通らなければ、端末のときだけ `~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh`（ブラウザで認証）で公開鍵を GitHub に登録する。submodule（Alacritty のテーマと tmux-resurrect）は、SSH が通らなければ `.gitconfig` の https→ssh の書き換えを外して https で取るので、登録に失敗しても空にはならない
 
 2. setup.sh が「Alfred の設定画面（Advanced → Syncing の Set preferences folder）で…指定してください」と出したときは、その画面で Google Drive の `Alfred.alfredpreferences` を Sync folder に指定する。Alfred の設定は dotfiles では管理せず、Google Drive に置く。setup.sh は `~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、Alfred の `prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上見つかったときと、`current` がまだ `~/dotfiles/alfred` を指しているときは、向け直さずに上の案内を出す。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい
 3. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
-4. AquaSKK の辞書パスを確かめる（後述）
+4. SKK の辞書・Alacritty の版・入らなかった brew のものは、`make doctor` の一覧に出た案内に従う
 
 ## 既存の個人 PC は自分の変更をコミットしてから取り込む
 
@@ -65,7 +65,7 @@ make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
-取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 1 つある」の節にある Alacritty の版を確かめる。
+取り込んだあと、`make doctor` で残っている手作業を確かめる。
 
 ## 仕事固有の設定は git 管理外のローカルファイルに置く
 
@@ -98,28 +98,20 @@ Homebrew は公式でない tap の formula を、信頼を登録するまで読
 
 push の前に `make check-private` を流し、0 件で終わることを確かめる。git 管理下のファイルと、ignore されていない未追跡ファイルのテキストから、`~/.dotfiles-private-words` の語を探す。語のリスト自体は公開しない。
 
-## AquaSKK の辞書パスが個人 PC の実際の場所と合っているかを確かめる
+## 残っている手作業は make doctor が一覧で出す
 
-vim の eskk は、macSKK の辞書があればそれを、無ければ AquaSKK の辞書を使う（`vim/.vimrc` の `g:eskk#large_dictionary`）。
+`make doctor`（`scripts/doctor.sh`）は次を確かめ、残っているものだけを案内つきで出す。何も残っていなければ「完了」とだけ出る。確かめるだけで設定は書き換えず（`ssh -T` は setup.sh と同じく `StrictHostKeyChecking=accept-new` で流すので、github.com に初めて繋ぐときだけ `~/.ssh/known_hosts` に鍵が書かれる）、残っているものがあっても終了コードは 0 なので、setup.sh や CI を止めない。setup.sh も最後にこれを流す。
 
-- macSKK: `~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L`
-- AquaSKK: `~/Library/Application Support/AquaSKK/SKK-JISYO.L`
+- SSH 鍵が GitHub に登録されているか（`ssh -T git@github.com` が通るか）
+- Alfred の Sync folder（`prefs.json` の `current`）が Google Drive（`~/Library/CloudStorage/GoogleDrive-*`）を向いているか
+- プロファイルが work のとき、仕事用のローカルファイル（「仕事固有の設定」の表のもの）がそろっているか
+- SKK の辞書 `SKK-JISYO.L` が、macSKK（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）か AquaSKK（`~/Library/Application Support/AquaSKK/`）にあるか。vim の eskk はこの 2 か所を見る（`vim/.vimrc` の `g:eskk#large_dictionary`）。別の場所にあるなら `vim/.vimrc` の `s:skk_dict_aquaskk` を直す
+- `alacritty --version` が 0.14.0 以上か。`config/alacritty/alacritty.toml` は `[general]` の `import` と `[terminal.shell]` を使う書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った
+- `brew bundle check --no-upgrade` で、Brewfile のうち入っていないもの（work なら `Brewfile.work`・`Brewfile.local` も）
 
-個人 PC で、辞書が実際にどこにあるかと、vim がどれを選んだかを見る。
+プロファイルは setup.sh と同じく `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → personal の順に決める。仕事用のローカルファイルのうち、`~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks は名前を公開できないので、`make doctor` では確かめない。
 
-```bash
-ls -l ~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L \
-      ~/Library/Application\ Support/AquaSKK/SKK-JISYO.L
-vim -es -u ~/.vimrc -c 'verbose echo g:eskk#large_dictionary.path' -c 'qa!'
-```
-
-vim が表示したパスに `ls` でファイルがあれば合っている。どちらにも無い、または別の場所（`find ~/Library -name 'SKK-JISYO.L*' 2>/dev/null` で探す）にあるなら、`vim/.vimrc` の `s:skk_dict_aquaskk` をその場所に直す。
-
-## 新しい Mac と個人 PC では未確認のことが 1 つある
-
-仕事用 PC だけで作業したので、新しい Mac と個人 PC では次を試していない。
-
-- 【未確認】個人 PC の Alacritty が `config/alacritty/alacritty.toml` を読めるか。このファイルは `[general]` の `import` と `[terminal.shell]` を使う新しい書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った。`alacritty --version` が 0.14.0 より古ければ `brew upgrade --cask alacritty` で上げる
+## 新しい Mac で setup.sh を最後まで流したことはまだ無い
 
 Claude Code の外部スキルは、仕事用 PC の一時 HOME で `mise exec -- npx -y skills add coji/natural-japanese -g -a claude-code -y --skill natural-japanese` を流し、`~/.claude/skills/natural-japanese` に入ることを確かめた（2026-11-26、skills 1.9.0）。新しい Mac で setup.sh を最後まで流したことはまだ無い。
 
@@ -135,5 +127,6 @@ Claude Code の外部スキルは、仕事用 PC の一時 HOME で `mise exec -
 | `make brew-upgrade` | Brewfile のものを更新する。プロファイルが work なら仕事用も |
 | `make claude-settings` | `~/.claude/settings.json` を生成する。中身が変わるときだけ書き、元のファイルは退避する |
 | `make claude-settings-diff` | 今の `settings.json` と生成結果の差分を表示する |
+| `make doctor` | 手作業が残っているものだけを一覧で出す（何も残っていなければ「完了」）。終了コードは常に 0 |
 | `make check-private` | 公開側のファイルに仕事固有語が無いかを探す |
 | `make sync-vscode` | VSCode の拡張を同期する（設定ファイルのリンクは `make deploy`） |
