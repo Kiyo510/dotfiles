@@ -157,7 +157,7 @@ echo "プロファイル: $PROFILE"
 cd "$PROJECT_ROOT"
 source "$PROJECT_ROOT/link.sh"
 
-# CI は Brewfile が前回と同じなら SKIP_BREW_BUNDLE=true で飛ばす。
+# SKIP_BREW_BUNDLE=true なら飛ばす（以前の CI はキャッシュが当たると立てていた。今の CI は立てず、2 回目の判定 scripts/check-second-run.sh は外して流す）。
 # 入っているものは更新しない（--no-upgrade。更新は make brew-upgrade）。
 # 1 つ入らなくても残りの設定は進めたいので、失敗しても止めずに標準エラーに出す。入らなかったものは brew bundle check で分かる
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then

@@ -11,13 +11,24 @@ jobs:
     # 仕事用 PC と同じ macOS 15（Apple シリコン）。macos-13（Intel）は 2025-12-04 に廃止された
     runs-on: macos-15
 
+    # 1 回目と 2 回目（scripts/check-second-run.sh）で同じものを渡す。端末でないので、プロファイルの確認・鍵の作成・gh の認証は飛ばされる
+    env:
+      DOTFILES_PROFILE: personal
+      # checkout した版をそのまま試すので、master への切り替えと pull をさせない
+      DOTFILES_NO_UPDATE: "true"
+      # 以前の CI から飛ばしているもの（awscli は d1e71a3、docker は dbf756d）。名前は今の Brewfile に合わせた
+      HOMEBREW_BUNDLE_BREW_SKIP: "awscli"
+      HOMEBREW_BUNDLE_CASK_SKIP: "docker-desktop"
+
     steps:
       - uses: actions/checkout@v7
 
       - name: Upgrade zsh
         run: brew install zsh
 
-      # Brewfile が前回と同じなら brew bundle を飛ばす（キャッシュがヒットした目印として使う）
+      # Cellar・Caskroom をキャッシュし、brew bundle で入れ直す時間を減らす。
+      # キャッシュが当たっても 1 回目の brew bundle は飛ばさない（SKIP_BREW_BUNDLE を立てない）。tap と npm はキャッシュに入らないので、
+      # 飛ばすと 2 回目に初めて Tapping・Installing が出て、「2 回目に新規インストール 0 件」の判定が外れるため
       - name: Cache brew install step
         uses: actions/cache@v6
         id: cache-setup
@@ -27,17 +38,19 @@ jobs:
             /opt/homebrew/Caskroom
           key: macos-setup-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Brewfile') }}
 
-      - name: Setup environment variable if cache hit
-        if: steps.cache-setup.outputs.cache-hit == 'true'
-        run: echo "SKIP_BREW_BUNDLE=true" >> "$GITHUB_ENV"
+      # App Store のものは CI で入れられないので全部飛ばす
+      - name: Skip mas entries
+        run: echo "HOMEBREW_BUNDLE_MAS_SKIP=$(brew bundle list --mas --file=Brewfile | paste -sd ' ' -)" >> "$GITHUB_ENV"
 
+      # setup.sh は ~/dotfiles を前提にするので、checkout した版をそこに置く。
+      # 末尾の exec zsh は stdin を読むので /dev/null を渡し、すぐ終わらせる
       - name: Run setup.sh
         run: |
-          # setup.sh は ~/dotfiles を前提にするので、checkout した版をそこに置き、master への切り替えと pull をさせない
           ln -s "$GITHUB_WORKSPACE" "$HOME/dotfiles"
-          export HOMEBREW_BUNDLE_MAS_SKIP="$(brew bundle list --mas | paste -sd ' ' -)"
-          DOTFILES_NO_UPDATE=true "$HOME/dotfiles/setup.sh"
-        env:
-          # 以前の CI から飛ばしているもの（awscli は d1e71a3、docker は dbf756d）。名前は今の Brewfile に合わせた
-          HOMEBREW_BUNDLE_BREW_SKIP: "awscli"
-          HOMEBREW_BUNDLE_CASK_SKIP: "docker-desktop"
+          "$HOME/dotfiles/setup.sh" </dev/null
+
+      # 2 回目を流し、link.sh が変更 0 件・brew の新規インストール 0 件・killall が走らない・git status が空、のどれかが外れれば失敗にする。
+      # キャッシュが当たっても 2 回目は brew bundle を流す（SKIP_BREW_BUNDLE を外す）。make doctor の結果はログに出すだけ
+      - name: Run setup.sh again and check that nothing changes
+        run: |
+          "$HOME/dotfiles/scripts/check-second-run.sh"
