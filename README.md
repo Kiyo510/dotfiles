@@ -26,11 +26,7 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。
 
 流し終えたら、次を手で行う。
 
-1. SSH 鍵を GitHub に登録し、submodule（Alacritty のテーマと tmux-resurrect）を取ってくる。setup.sh は submodule を取らないので、このままだと Alacritty のテーマと tmux の復元が空になる。`.gitconfig` が https を ssh に書き換えるので、鍵の登録が先になる
-
-   ```bash
-   cd ~/dotfiles && git submodule update --init
-   ```
+1. setup.sh が SSH 鍵の登録に失敗した（「SSH 鍵を GitHub に登録できませんでした」と出た）ときは、setup.sh を端末で流し直す。setup.sh は `ssh -T git@github.com` が通らなければ、端末のときだけ `~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh`（ブラウザで認証）で公開鍵を GitHub に登録する。submodule（Alacritty のテーマと tmux-resurrect）は、SSH が通らなければ `.gitconfig` の https→ssh の書き換えを外して https で取るので、登録に失敗しても空にはならない
 
 2. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
 3. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
