@@ -10,11 +10,13 @@
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-仕事用 PC では `DOTFILES_PROFILE=work` を付けて流す。Homebrew が `make brew-bundle` ではなく `make brew-bundle-work`（共通＋仕事用）になる。
+仕事用 PC では、初回の確認「personal にしますか？」に `n` と答えるか、`DOTFILES_PROFILE=work` を付けて流す。プロファイルが work だと、Homebrew が `make brew-bundle` ではなく `make brew-bundle-work`（共通＋仕事用）になる。
 
 ```bash
 DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
+
+決まったプロファイルは `~/.config/dotfiles/profile` に保存されるので、2 回目以降は `DOTFILES_PROFILE` を付けなくてよい。プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まり、環境変数を付けるとファイルも書き換わる。端末でない（CI など）ときは確認せず personal にし、ファイルには書かない。
 
 setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode と macOS の設定、Go のツールの導入（asdf に go が入っているときだけ）、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
 
