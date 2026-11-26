@@ -58,6 +58,11 @@ claude-settings:
 claude-settings-diff:
 	@./scripts/claude-settings.sh --diff
 
+# setup.sh で済ませられず、手作業が残っているものだけを一覧で出す（何も残っていなければ「完了」）。終了コードは常に 0
+.PHONY: doctor
+doctor:
+	@./scripts/doctor.sh
+
 .PHONY: check-private
 check-private:
 	@./scripts/check-private-words.sh
