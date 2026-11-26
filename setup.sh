@@ -85,7 +85,6 @@ cd "$PROJECT_ROOT"
 "$PROJECT_ROOT/vscode/sync.sh"
 # Alfred は dotfiles で管理しない。Alfred の設定画面（Advanced → Syncing）で Sync folder を指定する
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
-source "$PROJECT_ROOT/git/sync.sh"
 # Go のツールは asdf の go で入れる。source すると $0 が setup.sh になり sync.sh が go_tool.txt を見失うので、別のプロセスで流す。
 # 新しい Mac では asdf に go がまだ無いので飛ばす
 if command -v asdf >/dev/null 2>&1 && asdf which go >/dev/null 2>&1; then
