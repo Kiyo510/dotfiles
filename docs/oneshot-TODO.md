@@ -94,7 +94,15 @@ setup.sh の流れ（目標）:
 - setup.sh は brew bundle が失敗しても止まらない（決定 16）。失敗したことは標準エラーに出す
 - 外部スキルは `~/.agents/skills/<名前>` があれば飛ばす（この段階では npx の呼び出し方は今のまま。mise 経由は Step 5）
 
-**進み具合**: 未着手
+**進み具合**: 完了（441b580・2549f70・6e7d475・79dbcac・35a617b・e926be4）
+
+申し送り:
+
+- 試験は一時 HOME に作業ツリーを写し（vscode/sync.sh が `extensions` を書き戻すので本物を使わない）、`defaults`（型と値をファイルに持つ）・`killall`・`brew`・`code`・`npx`・`asdf`・`git`・`zsh` をスタブにして、`env -i` で setup.sh を最後まで 2 回流した。2 回目は defaults write・killall・npx・`code --install-extension` が 0 件、link.sh が「変更 0 件」、VSCode の退避ファイルが 0 件。brew を失敗させた work プロファイルの実行でも、共通と仕事用の両方が呼ばれて最後まで進んだ。Step 9 の CI の判定を作るときに、この試験スクリプトの作りが流用できる
+- Step 1 の申し送りにあった z の不具合（2 回目に `git clone rupa/z` が失敗して止まる）は、`~/z` の有無で判定するように直した（35a617b）
+- 仕様に無いが入れたもの: `vscode/sync.sh` は入っている拡張を入れ直さない（`set -x` も外した）。Makefile に仕事用だけを流す `brew-bundle-work-only` を作り、setup.sh は work のとき `brew-bundle` と別々に流す（共通の失敗で仕事用が飛ばないように）。README:13 の「work だと `make brew-bundle-work` になる」は結果が同じなので残した。Step 10 で直す
+- この Mac の `defaults read-type -g KeyRepeat` は float なので、実機で次に流すと KeyRepeat は `-int` で書き直され、killall が 1 回走る。3 回目からは走らない
+- `com.apple.mouse.scaling` は以前どおり文字列の "3" で書く。システム設定が float で書き戻すと毎回書き直しになる。実機で 2 回目に書かれるようなら型を見直す（【未検証】）
 
 ## Step 4: どこからでも流せる zsh の関数 dotfiles-sync を置く
 
