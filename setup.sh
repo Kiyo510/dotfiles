@@ -206,16 +206,42 @@ add_skills() {
         echo "$repo の外部スキルは入っているので飛ばします"
         return 0
     fi
-    npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"
+    # 1 つのリポジトリで失敗しても、残りのリポジトリと後の設定は進める
+    if ! mise exec -- npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"; then
+        echo "$repo の外部スキルを入れられませんでした。止めずに進めます（setup.sh を流し直すと、足りないものだけを入れ直す）" >&2
+    fi
 }
 
-if command -v npx >/dev/null 2>&1; then
-    add_skills mattpocock/skills \
-        caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
-        setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
-    add_skills coji/natural-japanese natural-japanese
+# Node は mise で入れる（config/mise/config.toml を link.sh が ~/.config/mise/config.toml にリンクしている）。
+# mise install は入っている版を入れ直さないので、2 回目以降は何もしない。
+# npx は PATH の Node でなく mise exec で mise の Node から起こす。新しい Mac では、このシェルにまだ mise の PATH が通っていないため
+if command -v mise >/dev/null 2>&1; then
+    if mise install; then
+        add_skills mattpocock/skills \
+            caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
+            setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
+        add_skills coji/natural-japanese natural-japanese
+    else
+        echo "mise install が失敗したので、Claude Code の外部スキルを入れていません（mise install を直してから setup.sh を流し直す）" >&2
+    fi
 else
-    echo "npx がないので Claude Code の外部スキルを入れていません（Node を入れてから setup.sh を流し直す）" >&2
+    echo "mise がないので Node と Claude Code の外部スキルを入れていません（brew bundle で mise を入れてから setup.sh を流し直す）" >&2
+fi
+
+# Go は asdf で入れる。版は ~/.tool-versions（asdf/.tool-versions へのリンク）の golang の 1 行で決まる。
+# asdf plugin add は入っていれば何もせず、asdf install も入っている版を入れ直さない。
+# asdf install は今いるディレクトリから上へ .tool-versions を探すので、~ で流す。
+# sync.sh は source すると $0 が setup.sh になり go_tool.txt を見失うので、別のプロセスで流す
+if command -v asdf >/dev/null 2>&1; then
+    if asdf plugin add golang && (cd "$HOME" && asdf install); then
+        if ! bash "$PROJECT_ROOT/asdf/go/sync.sh"; then
+            echo "asdf/go/sync.sh が失敗しました。止めずに進めます（bash $PROJECT_ROOT/asdf/go/sync.sh で流し直す）" >&2
+        fi
+    else
+        echo "asdf で go を入れられなかったので、Go のツールを入れていません（cd ~ && asdf install を直してから setup.sh を流し直す）" >&2
+    fi
+else
+    echo "asdf がないので Go と Go のツールを入れていません（brew bundle で asdf を入れてから setup.sh を流し直す）" >&2
 fi
 
 cd "$PROJECT_ROOT"
@@ -224,13 +250,6 @@ cd "$PROJECT_ROOT"
 "$PROJECT_ROOT/vscode/sync.sh"
 # Alfred は dotfiles で管理しない。Alfred の設定画面（Advanced → Syncing）で Sync folder を指定する
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
-# Go のツールは asdf の go で入れる。source すると $0 が setup.sh になり sync.sh が go_tool.txt を見失うので、別のプロセスで流す。
-# 新しい Mac では asdf に go がまだ無いので飛ばす
-if command -v asdf >/dev/null 2>&1 && asdf which go >/dev/null 2>&1; then
-    bash "$PROJECT_ROOT/asdf/go/sync.sh"
-else
-    echo "asdf の go が無いので Go のツールを入れていません（asdf で go を入れてから bash asdf/go/sync.sh を流す）" >&2
-fi
 
 # install z。z は zsh の関数なので bash の command -v では見えない。~/z の有無で判定する
 # （以前は command -v z で判定していたので、2 回目に git clone が「既にある」で失敗し、set -e で止まっていた）
