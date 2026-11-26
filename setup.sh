@@ -181,6 +181,118 @@ else
     echo "~/.claude/settings.json が既にあるので生成していません。上の差分を確かめ、残したい変更を base か company に移してから make claude-settings を流す" >&2
 fi
 
+# GitHub に SSH で入れるかを ssh -T で確かめる。成功しても終了コードは 1 なので、出力の文言で判定する。
+# BatchMode でパスフレーズや yes/no を聞かせず、まっさらな Mac（known_hosts が空）でも accept-new で github.com の鍵を受け入れる
+github_ssh_ok() {
+    ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 git@github.com 2>&1 \
+        | grep -q 'successfully authenticated'
+}
+
+SSH_KEY="$HOME/.ssh/id_ed25519"
+SSH_CONFIG="$HOME/.ssh/config"
+
+# ~/.ssh/config の Host github.com に、足りない行だけを書き足す。~/.ssh は dotfiles で管理しないので、リンクにはしない。
+# Host github.com が無ければ末尾に足し、あれば Host の行の直後に足りない行を差し込む（キーは大文字小文字を区別しない）。
+# ~/.ssh/config がリンクでも実体を書き換えるよう、mv でなく cat で書き戻す
+ensure_ssh_config() {
+    local want=("AddKeysToAgent yes" "UseKeychain yes" "IdentityFile ~/.ssh/id_ed25519")
+    local missing=() line key tmp
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    if [ ! -e "$SSH_CONFIG" ]; then
+        : > "$SSH_CONFIG"
+        chmod 600 "$SSH_CONFIG"
+    fi
+    if ! grep -qiE '^[[:space:]]*Host[[:space:]]+github\.com[[:space:]]*$' "$SSH_CONFIG"; then
+        {
+            if [ -s "$SSH_CONFIG" ]; then echo; fi
+            echo "Host github.com"
+            for line in "${want[@]}"; do echo "  $line"; done
+        } >> "$SSH_CONFIG"
+        echo "$SSH_CONFIG に Host github.com を書き足しました"
+        return 0
+    fi
+    for line in "${want[@]}"; do
+        key="${line%% *}"
+        # Host github.com の塊（次の Host か Match の行まで）に、そのキーがあるか
+        if ! awk -v key="$key" '
+            /^[[:space:]]*(Host|Match)[[:space:]]/ { inblock = (tolower($0) ~ /^[[:space:]]*host[[:space:]]+github\.com[[:space:]]*$/); next }
+            inblock && tolower($1) == tolower(key) { found = 1 }
+            END { exit !found }' "$SSH_CONFIG"; then
+            missing+=("$line")
+        fi
+    done
+    if [ "${#missing[@]}" -eq 0 ]; then
+        return 0
+    fi
+    tmp="$(mktemp)"
+    # 改行を含む値は awk -v だと macOS の awk で崩れることがあるので、環境変数で渡す
+    SSH_CONFIG_ADD="$(printf '  %s\n' "${missing[@]}")" awk '
+        { print }
+        !done && tolower($0) ~ /^[[:space:]]*host[[:space:]]+github\.com[[:space:]]*$/ { print ENVIRON["SSH_CONFIG_ADD"]; done = 1 }' \
+        "$SSH_CONFIG" > "$tmp"
+    cat "$tmp" > "$SSH_CONFIG"
+    rm -f "$tmp"
+    echo "$SSH_CONFIG の Host github.com に書き足しました: ${missing[*]}"
+}
+
+# gh で公開鍵を GitHub に登録する。未ログインならブラウザで admin:public_key 付きでログインし、
+# ログイン済みで admin:public_key が無ければ refresh で足す。途中でやめたら 1 を返す
+register_ssh_key() {
+    if ! command -v gh >/dev/null 2>&1; then
+        echo "gh がないので公開鍵を GitHub に登録できません" >&2
+        return 1
+    fi
+    if ! gh auth status -h github.com >/dev/null 2>&1; then
+        gh auth login -h github.com --web -s admin:public_key -p ssh --skip-ssh-key || return 1
+    elif ! gh auth status -h github.com 2>&1 | grep -q 'admin:public_key'; then
+        gh auth refresh -h github.com -s admin:public_key || return 1
+    fi
+    gh ssh-key add "$SSH_KEY.pub" --title "$(hostname -s)" --type authentication || return 1
+}
+
+# 鍵が無ければパスフレーズ付きで作り、キーチェーンに入れ、~/.ssh/config を整え、GitHub に登録する。
+# 失敗しても setup.sh は止めない（呼び出し側で知らせる）。set -e は if の中の関数では効かないので、1 つずつ確かめる
+setup_github_ssh() {
+    ensure_ssh_config || return 1
+    if [ ! -e "$SSH_KEY" ]; then
+        echo "SSH 鍵 $SSH_KEY を作ります。パスフレーズを入れてください"
+        ssh-keygen -t ed25519 -f "$SSH_KEY" || return 1
+    fi
+    ssh-add --apple-use-keychain "$SSH_KEY" || return 1
+    register_ssh_key || return 1
+}
+
+# SSH が通らず端末のときだけ鍵を作って登録する。端末でない（CI など）ときは飛ばす。
+# ssh -T は通信するので、結果を GITHUB_SSH に持ち、submodule の取り方の判定にも使う
+GITHUB_SSH=false
+if github_ssh_ok; then
+    GITHUB_SSH=true
+    echo "GitHub に SSH で入れるので、SSH 鍵の処理を飛ばします"
+elif [ -t 0 ]; then
+    if setup_github_ssh && github_ssh_ok; then
+        GITHUB_SSH=true
+        echo "SSH 鍵を GitHub に登録しました"
+    else
+        echo "SSH 鍵を GitHub に登録できませんでした。止めずに進めます（submodule は https で取ります。setup.sh を流し直すと続きから行う）" >&2
+    fi
+else
+    echo "端末でないので、SSH 鍵の作成と GitHub への登録を飛ばします"
+fi
+
+# submodule（Alacritty のテーマと tmux-resurrect）を取る。.gitconfig は https を ssh に書き換えるので、
+# SSH が通らないときは GIT_CONFIG_GLOBAL=/dev/null で ~/.gitconfig を読ませず、https のまま取る
+submodule_ok=true
+if [ "$GITHUB_SSH" = true ]; then
+    git -C "$PROJECT_ROOT" submodule update --init || submodule_ok=false
+else
+    echo "GitHub に SSH で入れないので、submodule を https で取ります"
+    GIT_CONFIG_GLOBAL=/dev/null git -C "$PROJECT_ROOT" submodule update --init || submodule_ok=false
+fi
+if [ "$submodule_ok" != true ]; then
+    echo "git submodule update --init が失敗しました。止めずに進めます（cd $PROJECT_ROOT && git submodule update --init で取り直す）" >&2
+fi
+
 # Claude Code の外部スキルは dotfiles に入れず、ここで入れ直す
 # https://github.com/vercel-labs/skills
 # ~/.claude/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる。skills の古い版は ~/.agents/skills に入れて
