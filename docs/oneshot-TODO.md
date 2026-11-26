@@ -13,12 +13,12 @@
 | 5 | 鍵は ed25519・パスフレーズ付き。パスフレーズは対話で入れ、`ssh-add --apple-use-keychain` でキーチェーンに保存する。`~/.ssh/config` に `Host github.com` の `UseKeychain yes`・`AddKeysToAgent yes`・`IdentityFile` が無ければ書き足す（`~/.ssh` は dotfiles で管理しない方針のまま。リンクにはしない） |
 | 6 | 鍵の登録に失敗しても止めない。submodule は `.gitconfig` の https→ssh の書き換えを一時的に外して https で取り、最後に「未登録」と知らせる |
 | 7 | brew bundle のあとに `mise install` を流し、Claude Code の外部スキルを `mise exec -- npx -y skills add ...` で入れる |
-| 8 | `~/.tool-versions` を dotfiles に入れてリンクする（中身は golang の 1 行。python は mise の担当なので入れない）。setup.sh は `asdf plugin add golang`・`asdf install` のあとに `asdf/go/sync.sh` を流す |
+| 8 | `~/.tool-versions` を dotfiles に入れてリンクする（中身は golang の 1 行。python は mise の担当なので入れない）。setup.sh は `asdf plugin add golang`・`asdf install` のあとに `asdf/go/sync.sh` を流す。python の版（3.12.5）は `config/mise/config.toml` の `[tools]` に書く（実機の mise が `~/.tool-versions` の python の行を読んでいたため。2026-11-26 の Step 5 でユーザーが選んだ） |
 | 9・10 | Alfred の Sync folder は Google Drive に置く。setup.sh は `~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを使い、無ければ `~/Library/CloudStorage/*/` の下で `Alfred.alfredpreferences` を探す。ちょうど 1 つ見つかれば `prefs.json` の `current` を向け直し、パスをファイルに書く。見つからない、または複数あれば、Alfred の設定画面で指定する手順を案内して進む |
 | 11 | `prefs.json` の `current` か Alfred の設定フォルダのリンクが `~/dotfiles/alfred` を指していたら、pull の前に `~/alfred-backup-YYYYMMDD` へ写し、「Sync folder を Google Drive に移してから、もう一度流す」と表示して止まる。自動では移さない。同じ日の写しが既にあれば、名前の末尾に `-HHMMSS` を足す |
 | 12 | 仕事用のローカルファイル（`zsh/local.zsh`・`~/.claude/CLAUDE.company.md`・`~/.claude/settings.company.json`・`~/.dotfiles-private-words`・`~/.config/spotlight-priority-files`・`Brewfile.local`、`~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks）は手作業のまま。README に一覧と置き場所を書く |
 | 13 | setup.sh の最後に、残っている手作業だけを一覧で出す。単体では `make doctor` で流せる。終了コードは常に 0 |
-| 14 | 2 回目以降は、変える必要が無ければ何もしない。macOS の設定は値が違うものだけを書き、変えたときだけ `killall` する。VSCode の設定は正しいリンクなら何もしない。brew bundle は `--no-upgrade` を既定にし、更新は `make brew-upgrade` に分ける。外部スキルは入っていれば飛ばす |
+| 14 | 2 回目以降は、変える必要が無ければ何もしない。macOS の設定は値が違うものだけを書き、変えたときだけ `killall` する。VSCode の設定は正しいリンクなら何もしない。brew bundle は `--no-upgrade` を既定にし、更新は `make brew-upgrade` に分ける。外部スキルは入っていれば飛ばす。Go のツール（`asdf/go/sync.sh` の `go install <ツール>@latest`）は対象外で、毎回流して更新も兼ねる（2026-11-26 の Step 5 でユーザーが選んだ） |
 | 15 | `~/dotfiles` に未コミットの変更があれば、ファイルを表示して止まる（`git stash` はやめる）。master 以外のブランチにいれば pull せずに進む。push していないコミットは `git pull --rebase` で載せ直し、衝突したら `git rebase --abort` で pull の前の状態に戻して止まる。追跡していないファイル（`git add` していないもの）は未コミットの変更に数えない（pull で上書きされず、同じパスのファイルが入ってくるときは pull が失敗して止まるため。2026-11-26 にユーザーが選んだ） |
 | 16 | brew bundle が失敗しても止めない。入らなかったものは `make doctor` が `brew bundle check` で出す |
 | 17 | CI は対話を飛ばし（`DOTFILES_PROFILE=personal`、鍵は作らない）、setup.sh を 2 回流して 2 回目に変化が無いことを確かめる |
