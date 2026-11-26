@@ -62,7 +62,7 @@ make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 
 `make brew-bundle` は足りないものを入れるだけでなく、入っているものの更新も入れる。更新が多いと時間がかかる。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
 
-Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が読む前に信頼を登録する。手で `brew trust` を流す必要はない。
+Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
 取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 2 つある」の節にある Alacritty の版を確かめる。
 
