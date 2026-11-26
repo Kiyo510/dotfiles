@@ -18,7 +18,7 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 
 決まったプロファイルは `~/.config/dotfiles/profile` に保存されるので、2 回目以降は `DOTFILES_PROFILE` を付けなくてよい。プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まり、環境変数を付けるとファイルも書き換わる。端末でない（CI など）ときは確認せず personal にし、ファイルには書かない。
 
-setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、`mise install` で Node を入れてからの Claude Code の外部スキルの導入（`mise exec -- npx -y skills add ...`）、asdf で go を入れてからの Go のツールの導入（`asdf plugin add golang`・`asdf install`・`asdf/go/sync.sh`）、VSCode の拡張と macOS の設定、z の導入を行う。go の版は `asdf/.tool-versions`（golang の 1 行。`~/.tool-versions` にリンクする）で決まる。python は mise の担当なので、ここには書かず `config/mise/config.toml` に書く。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、`mise install` で Node を入れてからの Claude Code の外部スキルの導入（`mise exec -- npx -y skills add ...`）、asdf で go を入れてからの Go のツールの導入（`asdf plugin add golang`・`asdf install`・`asdf/go/sync.sh`）、VSCode の拡張、Alfred の Sync folder を Google Drive に向けること、macOS の設定、z の導入を行う。go の版は `asdf/.tool-versions`（golang の 1 行。`~/.tool-versions` にリンクする）で決まる。python は mise の担当なので、ここには書かず `config/mise/config.toml` に書く。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
 
 2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。`mise install` と `asdf install` は入っている版を入れ直さない。外部スキルは `~/.claude/skills/<名前>` があれば飛ばす。Go のツールは `go install <ツール>@latest` を毎回流す。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
 
@@ -28,7 +28,7 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。
 
 1. setup.sh が SSH 鍵の登録に失敗した（「SSH 鍵を GitHub に登録できませんでした」と出た）ときは、setup.sh を端末で流し直す。setup.sh は `ssh -T git@github.com` が通らなければ、端末のときだけ `~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh`（ブラウザで認証）で公開鍵を GitHub に登録する。submodule（Alacritty のテーマと tmux-resurrect）は、SSH が通らなければ `.gitconfig` の https→ssh の書き換えを外して https で取るので、登録に失敗しても空にはならない
 
-2. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
+2. setup.sh が「Alfred の設定画面（Advanced → Syncing の Set preferences folder）で…指定してください」と出したときは、その画面で Google Drive の `Alfred.alfredpreferences` を Sync folder に指定する。Alfred の設定は dotfiles では管理せず、Google Drive に置く。setup.sh は `~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、Alfred の `prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上見つかったときと、`current` がまだ `~/dotfiles/alfred` を指しているときは、向け直さずに上の案内を出す。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい
 3. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
 4. AquaSKK の辞書パスを確かめる（後述）
 
