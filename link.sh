@@ -30,6 +30,8 @@ LINKS=(
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
     "config/mise/config.toml   $HOME/.config/mise/config.toml"
+    # asdf は go だけを担当する（python は mise）。setup.sh の asdf install がこれを読む
+    "asdf/.tool-versions       $HOME/.tool-versions"
     # VSCode の設定。以前は vscode/sync.sh が毎回 settings_<時刻>.json に退避してから張り直していた
     "vscode/settings.json      $HOME/Library/Application Support/Code/User/settings.json"
     "vscode/keybindings.json   $HOME/Library/Application Support/Code/User/keybindings.json"
