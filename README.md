@@ -18,7 +18,9 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 
 決まったプロファイルは `~/.config/dotfiles/profile` に保存されるので、2 回目以降は `DOTFILES_PROFILE` を付けなくてよい。プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まり、環境変数を付けるとファイルも書き換わる。端末でない（CI など）ときは確認せず personal にし、ファイルには書かない。
 
-setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode と macOS の設定、Go のツールの導入（asdf に go が入っているときだけ）、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode の拡張と macOS の設定、Go のツールの導入（asdf に go が入っているときだけ）、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+
+2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。外部スキルは `~/.agents/skills/<名前>` があれば飛ばす。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
 
 流し終えたら、次を手で行う。
 
@@ -62,7 +64,7 @@ make claude-settings        # 残したい差分を base か company に移し�
 make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 ```
 
-`make brew-bundle` は足りないものを入れるだけでなく、入っているものの更新も入れる。更新が多いと時間がかかる。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
+`make brew-bundle` は足りないものだけを入れ、入っているものは更新しない（`--no-upgrade`）。更新したいときは `make brew-upgrade` を流す。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
@@ -130,9 +132,10 @@ vim が表示したパスに `ls` でファイルがあれば合っている。�
 | `make setup` | `setup.sh` を流す |
 | `make deploy` | `link.sh` でシンボリックリンクを張る。何度流しても同じ結果になる |
 | `make deploy-dry-run` | `make deploy` で何が起きるかだけを表示する |
-| `make brew-bundle` | 共通の `Brewfile` を入れる（更新も入る） |
-| `make brew-bundle-work` | 共通＋`Brewfile.work`＋（あれば）`Brewfile.local` を入れる |
+| `make brew-bundle` | 共通の `Brewfile` のうち足りないものを入れる（更新はしない） |
+| `make brew-bundle-work` | 共通＋`Brewfile.work`＋（あれば）`Brewfile.local` のうち足りないものを入れる |
+| `make brew-upgrade` | Brewfile のものを更新する。プロファイルが work なら仕事用も |
 | `make claude-settings` | `~/.claude/settings.json` を生成する。中身が変わるときだけ書き、元のファイルは退避する |
 | `make claude-settings-diff` | 今の `settings.json` と生成結果の差分を表示する |
 | `make check-private` | 公開側のファイルに仕事固有語が無いかを探す |
-| `make sync-vscode` | VSCode の設定と拡張を同期する |
+| `make sync-vscode` | VSCode の拡張を同期する（設定ファイルのリンクは `make deploy`） |
