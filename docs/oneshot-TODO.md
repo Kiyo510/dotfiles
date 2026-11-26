@@ -15,11 +15,11 @@
 | 7 | brew bundle のあとに `mise install` を流し、Claude Code の外部スキルを `mise exec -- npx -y skills add ...` で入れる |
 | 8 | `~/.tool-versions` を dotfiles に入れてリンクする（中身は golang の 1 行。python は mise の担当なので入れない）。setup.sh は `asdf plugin add golang`・`asdf install` のあとに `asdf/go/sync.sh` を流す |
 | 9・10 | Alfred の Sync folder は Google Drive に置く。setup.sh は `~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを使い、無ければ `~/Library/CloudStorage/*/` の下で `Alfred.alfredpreferences` を探す。ちょうど 1 つ見つかれば `prefs.json` の `current` を向け直し、パスをファイルに書く。見つからない、または複数あれば、Alfred の設定画面で指定する手順を案内して進む |
-| 11 | `prefs.json` の `current` か Alfred の設定フォルダのリンクが `~/dotfiles/alfred` を指していたら、pull の前に `~/alfred-backup-YYYYMMDD` へ写し、「Sync folder を Google Drive に移してから、もう一度流す」と表示して止まる。自動では移さない |
+| 11 | `prefs.json` の `current` か Alfred の設定フォルダのリンクが `~/dotfiles/alfred` を指していたら、pull の前に `~/alfred-backup-YYYYMMDD` へ写し、「Sync folder を Google Drive に移してから、もう一度流す」と表示して止まる。自動では移さない。同じ日の写しが既にあれば、名前の末尾に `-HHMMSS` を足す |
 | 12 | 仕事用のローカルファイル（`zsh/local.zsh`・`~/.claude/CLAUDE.company.md`・`~/.claude/settings.company.json`・`~/.dotfiles-private-words`・`~/.config/spotlight-priority-files`・`Brewfile.local`、`~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks）は手作業のまま。README に一覧と置き場所を書く |
 | 13 | setup.sh の最後に、残っている手作業だけを一覧で出す。単体では `make doctor` で流せる。終了コードは常に 0 |
 | 14 | 2 回目以降は、変える必要が無ければ何もしない。macOS の設定は値が違うものだけを書き、変えたときだけ `killall` する。VSCode の設定は正しいリンクなら何もしない。brew bundle は `--no-upgrade` を既定にし、更新は `make brew-upgrade` に分ける。外部スキルは入っていれば飛ばす |
-| 15 | `~/dotfiles` に未コミットの変更があれば、ファイルを表示して止まる（`git stash` はやめる）。master 以外のブランチにいれば pull せずに進む。push していないコミットは `git pull --rebase` で載せ直し、衝突したら止まる |
+| 15 | `~/dotfiles` に未コミットの変更があれば、ファイルを表示して止まる（`git stash` はやめる）。master 以外のブランチにいれば pull せずに進む。push していないコミットは `git pull --rebase` で載せ直し、衝突したら `git rebase --abort` で pull の前の状態に戻して止まる。追跡していないファイル（`git add` していないもの）は未コミットの変更に数えない（pull で上書きされず、同じパスのファイルが入ってくるときは pull が失敗して止まるため。2026-11-26 にユーザーが選んだ） |
 | 16 | brew bundle が失敗しても止めない。入らなかったものは `make doctor` が `brew bundle check` で出す |
 | 17 | CI は対話を飛ばし（`DOTFILES_PROFILE=personal`、鍵は作らない）、setup.sh を 2 回流して 2 回目に変化が無いことを確かめる |
 | 18 | 順番は Homebrew → clone → link → … にする。まっさらな Mac には git が無いが、Homebrew のインストーラーが Command Line Tools（Apple の git を含む）を入れる。普段使う git は brew bundle で入る Homebrew の git（`Brewfile:119`）で、`brew shellenv` が PATH の先頭に置く |
@@ -52,7 +52,8 @@ setup.sh の流れ（目標）:
 **完了条件**
 
 - setup.sh の冒頭で Homebrew を入れてから clone する（決定 18）。clone の前に git を使う処理が無い
-- `~/dotfiles` があるときの更新から `git stash`・`git checkout master` を消した。未コミットの変更があれば、`git status --short` を表示して終了コード 1 で止まる。master 以外のブランチなら pull せずに進む。master なら `git pull --rebase`、衝突したら止まる（決定 15）
+- `~/dotfiles` があるときの更新から `git stash`・`git checkout master` を消した。追跡済みのファイルに未コミットの変更があれば、`git status --short`（追跡していないファイルは除く）を表示して終了コード 1 で止まる。master 以外のブランチなら pull せずに進む。master なら `git pull --rebase`、衝突したら pull の前の状態に戻して止まる（決定 15）
+- README の「setup.sh は `git stash` してから pull する」という説明を、新しい止まり方に合わせて直した（README 全体の書き直しは Step 10）
 - pull の前に Alfred の場所を確かめ、`~/dotfiles/alfred` を指していれば写しを取って止まる（決定 11）。判定に使う `prefs.json` の `current` とリンク先の両方を試した
 - `DOTFILES_NO_UPDATE=true` のときは今までどおり pull しない
 - 一時 clone で、変更なし／未コミットの変更あり／master 以外のブランチ／Alfred が `~/dotfiles/alfred` を指す、の 4 通りを試した
