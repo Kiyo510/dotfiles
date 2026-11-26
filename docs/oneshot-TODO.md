@@ -58,7 +58,14 @@ setup.sh の流れ（目標）:
 - `DOTFILES_NO_UPDATE=true` のときは今までどおり pull しない
 - 一時 clone で、変更なし／未コミットの変更あり／master 以外のブランチ／Alfred が `~/dotfiles/alfred` を指す、の 4 通りを試した
 
-**進み具合**: 未着手
+**進み具合**: 完了（9f1718f・48fd994）
+
+申し送り:
+
+- 試験は一時 HOME とローカルの bare リポジトリ（`.gitconfig` の `insteadOf` で https の URL を向ける）で、setup.sh の link.sh を source する行以降を切った写しを流した。link.sh より後は Step 1 の範囲外なので通していない
+- 実機の Alfred（`prefs.json` の `current` と設定フォルダのリンク）は今も `~/dotfiles/alfred` を指す（読むだけで確かめた）。この Mac で setup.sh を流すと、写しを取って止まる。Step 7 を実機で試す前に、Sync folder を Google Drive に移す
+- Alfred の確かめはブランチの判定より前にあるので、master 以外のブランチ（pull しない）でも止まる
+- 既存の不具合（Step 1 では直していない）: `~/z` が既にあると、`command -v z` は bash では偽になる（z はシェル関数）ので、`git clone rupa/z` が失敗して `set -e` で止まる。2 回目以降を安全にする Step 3 か Step 9 で扱う
 
 ## Step 2: プロファイルを専用ファイルに保存する
 
