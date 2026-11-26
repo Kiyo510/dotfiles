@@ -26,7 +26,7 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）
    cd ~/dotfiles && git submodule update --init
    ```
 
-2. `mise install` で Node を入れる。setup.sh の時点では npx が無いことが多く、そのときは外部スキルを入れずに飛ばす。Node を入れたら、setup.sh の `npx -y skills add ...` の 2 行を手で流す（【未確認】下の「未確認のことが 3 つある」の節を参照）
+2. `mise install` で Node を入れる。setup.sh の時点では npx が無いことが多く、そのときは外部スキルを入れずに飛ばす。Node を入れたら、setup.sh の `npx -y skills add ...` の 2 行を手で流す（【未確認】下の「未確認のことが 2 つある」の節を参照）
 3. Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を指定する。Alfred の設定は dotfiles では管理していない
 4. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
 5. AquaSKK の辞書パスを確かめる（後述）
@@ -62,7 +62,9 @@ make brew-bundle            # 仕事用 PC なら make brew-bundle-work
 
 `make brew-bundle` は足りないものを入れるだけでなく、入っているものの更新も入れる。更新が多いと時間がかかる。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
 
-取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 3 つある」の節にある Alacritty の版を確かめる。
+Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が読む前に信頼を登録する。手で `brew trust` を流す必要はない。
+
+取り込んだあと、AquaSKK の辞書パスと、下の「未確認のことが 2 つある」の節にある Alacritty の版を確かめる。
 
 ## 仕事固有の設定は git 管理外のローカルファイルに置く
 
@@ -112,11 +114,10 @@ vim -es -u ~/.vimrc -c 'verbose echo g:eskk#large_dictionary.path' -c 'qa!'
 
 vim が表示したパスに `ls` でファイルがあれば合っている。どちらにも無い、または別の場所（`find ~/Library -name 'SKK-JISYO.L*' 2>/dev/null` で探す）にあるなら、`vim/.vimrc` の `s:skk_dict_aquaskk` をその場所に直す。
 
-## 新しい Mac と個人 PC では未確認のことが 3 つある
+## 新しい Mac と個人 PC では未確認のことが 2 つある
 
 仕事用 PC だけで作業したので、新しい Mac と個人 PC では次を試していない。
 
-- 【未確認】新しい Mac で `brew bundle` が信頼していない tap の formula（trivy・dockle・terraform・qmk の 2 つ・assume-role）を入れられるか。Homebrew 7 は信頼していない tap の formula を読まないので、`brew trust <tap>` が要るかもしれない。入らなかったら `brew trust` してから `make brew-bundle` を流し直す
 - 【未確認】setup.sh の `npx -y skills add ...` で、Claude Code の外部スキル（`~/.agents/skills`）を入れ直せるか。新しい Mac でも既存の個人 PC でも流していない
 - 【未確認】個人 PC の Alacritty が `config/alacritty/alacritty.toml` を読めるか。このファイルは `[general]` の `import` と `[terminal.shell]` を使う新しい書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った。`alacritty --version` が 0.14.0 より古ければ `brew upgrade --cask alacritty` で上げる
 

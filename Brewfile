@@ -1,8 +1,8 @@
-tap "aquasecurity/trivy"
-tap "goodwithtech/r"
-tap "hashicorp/tap"
-tap "qmk/qmk"
-tap "remind101/formulae"
+tap "aquasecurity/trivy", trusted: true
+tap "goodwithtech/r", trusted: true
+tap "hashicorp/tap", trusted: true
+tap "qmk/qmk", trusted: true
+tap "remind101/formulae", trusted: true
 # Run your GitHub Actions locally
 brew "act"
 # Cryptographic recipes and primitives for Python
