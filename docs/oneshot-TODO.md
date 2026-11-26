@@ -129,7 +129,15 @@ setup.sh の流れ（目標）:
 - 2 回目は `mise install`・`asdf install` が何も入れず、外部スキルも飛ばされる
 - README の「`mise install` のあと npx を手で流す」手順と、外部スキルの【未確認】を、この段階の結果に合わせて直した
 
-**進み具合**: 未着手
+**進み具合**: 完了（0b892aa・78d17f5・1ea7d53・377ddbc・25e0afb。決定 8・14 の追記は 0cc30d7）
+
+申し送り:
+
+- 試験は Step 3 の run.sh を流用し、mise（`config.toml` の `[tools]` を読んで入れた版をファイルに持つ）・asdf（`~/.tool-versions` を読む）・npx（mise exec から起こされたかを記録）をスタブにして、一時 HOME で setup.sh を 2 回流した。2 回目は mise・asdf が入れた版 0、npx 0 回、link.sh「変更 0 件」。実機の mise 2026.11.2・asdf 0.20.2 でも、入っている版は入れ直さず、`asdf plugin add golang` は入っていれば exit 0 で何もしないことを確かめた。asdf は今いるディレクトリに関わらず `~/.tool-versions` も読む
+- 外部スキルが入っているかの判定先を `~/.agents/skills` から `~/.claude/skills` に変えた（0b892aa。Step 3 の完了条件の文面とは違う）。skills 1.9.0 は `-a claude-code` だけだと `~/.claude/skills` に直接コピーし、`~/.agents/skills` を作らないため（一時 HOME で本物の `mise exec -- npx -y skills add` を流して確かめた）。古い版で入れたもの（この Mac）は `~/.claude/skills` から `~/.agents/skills` へのリンクなので、どちらも飛ばせる
+- 仕様に無いが入れたもの: `mise install`・`skills add`・asdf・`asdf/go/sync.sh` が失敗しても、標準エラーに出して先へ進む（決定 6・16 と同じ方針）。Go の処理は macOS の設定より前に移し（流れの目標の 9→10→12）、`asdf which go` での判定は外した
+- ユーザーの判断（2026-11-26）: Go のツールは決定 14 の対象外で、2 回目以降も `go install <ツール>@latest` を毎回流す。Step 9 の CI の判定に Go のツールを入れない。python 3.12.5 は `config/mise/config.toml` に移した（実機の mise が `~/.tool-versions` の python の行を読んでいたため）
+- 実機の `~/.tool-versions` はまだ python の行を含む実体のファイル。次に setup.sh を流すと、link.sh が `~/.tool-versions.bak-YYYYMMDD` に退避してリンクに置き換える。asdf の python 3.12.5 は残るが、`~/.tool-versions` からは参照されなくなる
 
 ## Step 6: SSH 鍵を作って GitHub に登録し、submodule を取る
 
