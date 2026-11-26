@@ -215,7 +215,17 @@ setup.sh の流れ（目標）:
 - `make doctor` の結果はログに出すだけで、CI の合否には使わない
 - ローカルでは一時 HOME とスタブで、2 回流す手順を同じ判定で試した。GitHub Actions での実行は push のあとに確かめる（push はユーザーの指示を待つ）
 
-**進み具合**: 未着手
+**進み具合**: 完了（26bc6e1・f91ac0d・255f238・6373530・81f7c58）。GitHub Actions での実行は【未検証】（push 待ち）
+
+申し送り:
+
+- 判定は `scripts/check-second-run.sh`。setup.sh を流し終えた HOME で 2 回目を流し、完了条件の 4 つに加えて「2 回目が exit 0 で終わる」を見る。brew は、brew bundle の節（make が出す `brew bundle ... --file=` の行から「`brew bundle` complete!／failed!」まで）にある Installing・Upgrading・Reinstalling・Tapping の行と、前後の `brew list --versions` の差の両方で判定する。節の外を見ると、本物の `code` が出す「Installing extensions...」まで数えてしまう。killall は PATH の先頭に置いた記録用の包みで数える。2 回目は `env -u SKIP_BREW_BUNDLE` で brew bundle を必ず流し、流れていなければ外れにする（空振りを防ぐ）。Go のツール・make doctor・`~/.ssh/known_hosts` は判定に入れない
+- `exec zsh` は stdin を読む。`</dev/null` なら即 exit 0、読める stdin があるとそれを実行する。CI の 1 回目と判定スクリプトの 2 回目は `</dev/null` で流す
+- 試験は Step 3〜8 の run.sh の作りで、一時 HOME とスタブを使って流した。場面は、通る ok・cache-hit と、落ちる ng-link・ng-killall・ng-brew・ng-git・ng-brewlist・ng-vscode-old・ng-vscode-dump・ng-cache-nounset、それに絞る前の判定で ok が誤って落ちる old-judge-ok。どれも想定どおりだった。`code` のスタブは今の VSCode に合わせ、小文字の一覧・拡張パックの依存・入れられない拡張（exit 1）・「Installing extensions...」を出す
+- 試験で実機の Homebrew に触れた（2026-11-26 21:17）。brew のスタブを消した場面で、setup.sh の `load_brew` が `/opt/homebrew/bin/brew` を直に見つけ、本物の brew bundle が流れた。npm のグローバル 2 件と dagger の tap の rebase は、ユーザーの指示で戻した。tap の更新と `/opt/homebrew/opt/terraform` のリンク（向き先は前からある Cellar の版）は残っている。formula・cask の新規インストールは 0 件だった。今後の試験では brew のスタブを消さない（`load_brew` が PATH の外を探すため）
+- 仕様に無いが入れたもの（ユーザーが選んだ）: vscode/sync.sh は拡張を入れられなくても止めない。一覧の書き戻しは `make sync-vscode`（`--dump`）のときだけにした。Step 3 の申し送りの「VSCode の退避ファイルが 0 件」とは別に、setup.sh から毎回書き戻すと `vscode/extensions` が流すたびに変わり、2 回目の setup.sh が「未コミットの変更」で止まっていたため。`vscode/extensions` は、この Mac の今の一覧（小文字。bung87.rails・GitHub.copilot が消え、5 件増えた）に入れ替えた。bung87.rails はこの Mac の VSCode からも外した
+- 仕様に無いが入れたもの（実装者が決めた。ユーザーの確認待ち）: CI はキャッシュが当たっても `SKIP_BREW_BUNDLE` を立てない。tap と npm はキャッシュに入らないので、1 回目を飛ばすと 2 回目に初めて入り、判定が外れるため。キャッシュ（Cellar・Caskroom）は残したので、入れ直す時間は減るはず（【未検証】）。`id: cache-setup` はもう参照されていない
+- 【未検証】本物の runner で 2 回目が通るか。本物の mise・asdf・Go・code が `~/dotfiles` に書かないか、キャッシュから戻した Cellar で brew bundle が Installing を出さないか、を push のあとに Actions のログで確かめる。actionlint は入っていないので流していない（ruby で YAML を読めることだけ確かめた）
 
 ## Step 10: README を「コマンド一発」の手順に書き直す
 
