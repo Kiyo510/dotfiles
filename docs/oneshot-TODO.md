@@ -171,7 +171,16 @@ setup.sh の流れ（目標）:
 - 見つからない、または複数見つかったら、GUI で指定する手順（Advanced → Syncing の Set preferences folder）を表示して進む
 - 一時 HOME で、設定ファイルあり／見つかった 1 つ／0 個／2 個、を試した。実際の Alfred で `prefs.json` を書き換えて読み込まれるかは、ユーザーの手元で 1 回確かめる（【未検証】として残す）
 
-**進み具合**: 未着手
+**進み具合**: 完了（9916b8a・310c62f）
+
+申し送り:
+
+- 試験は Step 6 の run.sh を縮めて流用し、一時 HOME で `pgrep`（状態ファイルがあれば Alfred が動いている）・`osascript`（quit で止まる。止まらない場面も作れる）・`open`（起動した時点の `current` を記録）・`sleep` をスタブにし、`plutil` は本物を一時 HOME の中のファイルにだけ使って、場面ごとに setup.sh を 2 回流した。完了条件の 4 通りに加え、設定ファイルのパスの末尾に `/` がある、`current` が既にそのパス、`prefs.json` が無い（新しい Mac）、Alfred が止まらない、`current` が `~/dotfiles/alfred` のまま、を試した。どの場面も 2 回目に `prefs.json` と `alfred-sync-folder` の shasum が変わらず、Alfred の停止・起動も呼ばれなかった。実機の Alfred と `~/Library` には触っていない
+- 【未検証】実際の Alfred 5 が、止めている間に書き換えた `prefs.json` の `current` を起動時に読み込むか。setup.sh が作った `prefs.json`（新しい Mac で Alfred を一度も起動していないとき）を読むか。プロセス名 `Alfred` とバンドル ID `com.runningwithcrayons.Alfred` は、この Mac の `/Applications/Alfred 5.app` の Info.plist と `pgrep -lx Alfred` で読んで確かめた。Sync folder を Google Drive に移したあと、ユーザーの手元で setup.sh を流して確かめる
+- 仕様に無いが入れたもの: 探すのは `~/Library/CloudStorage/*/` から 4 階層まで（Drive 全体を辿ると遅いため。5 階層より深いと「見つからない」の案内になる）。設定ファイルのパスが無いディレクトリなら CloudStorage を探し直す。末尾の `/` は外して比べ、ファイルにも外して書き直す。Alfred が 10 秒で止まらなければ書き換えずに案内を出す。`prefs.json` が無ければ作る（空の `{}` には `plutil -replace` が効かないので、XML で作ってから JSON にする）。`current` が `~/dotfiles/alfred` のままなら、`DOTFILES_NO_UPDATE=true` で pull の前の確かめを通らなくても向け直さない（決定 11）。2 個以上見つかったときの案内に、使うパスを `alfred-sync-folder` に書けば決まることを添えた
+- `current` が既にそのパスでも、`alfred-sync-folder` が無ければ書く（決定 10。`prefs.json` と Alfred には触らない）
+- 実機は今も `current` が `~/dotfiles/alfred` を指す。この Mac で流すと、pull の前の確かめ（Step 1）で写しを取って止まる。`DOTFILES_NO_UPDATE=true` なら案内だけを出して進む
+- README は手作業 2 番目を「setup.sh が向け直せなかったときだけ設定画面で指定する」に直した。全体の書き直しは Step 10
 
 ## Step 8: 残りの手作業を確かめる make doctor を作り、setup.sh の最後で流す
 
