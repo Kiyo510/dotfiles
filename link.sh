@@ -30,6 +30,9 @@ LINKS=(
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
     "config/mise/config.toml   $HOME/.config/mise/config.toml"
+    # VSCode の設定。以前は vscode/sync.sh が毎回 settings_<時刻>.json に退避してから張り直していた
+    "vscode/settings.json      $HOME/Library/Application Support/Code/User/settings.json"
+    "vscode/keybindings.json   $HOME/Library/Application Support/Code/User/keybindings.json"
     # Claude Code: 汎用のものだけ 1 個ずつリンクする。仕事用（CLAUDE.company.md・仕事用スキル等）は ~/.claude に実体のまま置く
     "claude/CLAUDE.md                          $HOME/.claude/CLAUDE.md"
     "claude/agents/Explore.md                  $HOME/.claude/agents/Explore.md"

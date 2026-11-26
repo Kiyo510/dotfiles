@@ -190,6 +190,7 @@ else
 fi
 
 cd "$PROJECT_ROOT"
+# VSCode の settings.json・keybindings.json は link.sh がリンクする。ここでは拡張だけを同期する。
 # source すると $0 が setup.sh になり、sync.sh が自分の場所を取り違えるので、別のプロセスで流す
 "$PROJECT_ROOT/vscode/sync.sh"
 # Alfred は dotfiles で管理しない。Alfred の設定画面（Advanced → Syncing）で Sync folder を指定する
