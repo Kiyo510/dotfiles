@@ -8,56 +8,36 @@ on:
 
 jobs:
   macos-test:
-    runs-on: macos-13
+    # 仕事用 PC と同じ macOS 15（Apple シリコン）。macos-13（Intel）は 2025-12-04 に廃止された
+    runs-on: macos-15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Upgrade zsh
         run: brew install zsh
 
-      - name: Remove existing symlinks
-        run: |
-          rm -rf /usr/local/bin/aws
-          rm -rf /usr/local/bin/aws_completer
-          rm -rf /usr/local/bin/go
-          rm -rf /usr/local/bin/gofmt
-          # rm /usr/local/bin/2to3
-          # rm /usr/local/bin/2to3-3.12
-          # rm /usr/local/bin/2to3-3.11
-          # rm /usr/local/bin/idle3.12
-          # rm /usr/local/bin/pydoc3.12
-
+      # Brewfile が前回と同じなら brew bundle を飛ばす（キャッシュがヒットした目印として使う）
       - name: Cache brew install step
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-setup
         with:
           path: |
-            /usr/local/Cellar
-            /usr/local/Homebrew
-          key: macos-setup-${{ runner.os }}-${{ hashFiles('**/Brewfile') }}
-          restore-keys: |
-            macos-setup-${{ runner.os }}-
+            /opt/homebrew/Cellar
+            /opt/homebrew/Caskroom
+          key: macos-setup-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Brewfile') }}
 
       - name: Setup environment variable if cache hit
         if: steps.cache-setup.outputs.cache-hit == 'true'
-        run: echo "SKIP_BREW_BUNDLE=true" >> $GITHUB_ENV
+        run: echo "SKIP_BREW_BUNDLE=true" >> "$GITHUB_ENV"
 
       - name: Run setup.sh
         run: |
-          export HOMEBREW_BUNDLE_MAS_SKIP=$(brew bundle list --mas | paste -sd " " -)
-          ${GITHUB_WORKSPACE}/setup.sh
+          # setup.sh は ~/dotfiles を前提にするので、checkout した版をそこに置き、master への切り替えと pull をさせない
+          ln -s "$GITHUB_WORKSPACE" "$HOME/dotfiles"
+          export HOMEBREW_BUNDLE_MAS_SKIP="$(brew bundle list --mas | paste -sd ' ' -)"
+          DOTFILES_NO_UPDATE=true "$HOME/dotfiles/setup.sh"
         env:
-          HOMEBREW_BUNDLE_BREW_SKIP: "go mono awscli"
-          HOMEBREW_BUNDLE_CASK_SKIP: "docker python@3.9 python@3.10 python@3.11 python@3.12"
-
-      # - name: Load .zshenv
-      #   run: |
-      #     zsh ~/.zshenv 2> error.log; cat error.log
-      #     if [ -s error.log ]; then false; fi
-
-      # - name: Load .zshrc
-      #   run: |
-      #     export TERM="xterm-256color"
-      #     source ~/.zshrc 2> error.log; cat error.log
-      #     if [ -s error.log ]; then false; fi
+          # 以前の CI から飛ばしているもの（awscli は d1e71a3、docker は dbf756d）。名前は今の Brewfile に合わせた
+          HOMEBREW_BUNDLE_BREW_SKIP: "awscli"
+          HOMEBREW_BUNDLE_CASK_SKIP: "docker-desktop"
