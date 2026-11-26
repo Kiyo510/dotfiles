@@ -19,6 +19,9 @@ PROJECT_ROOT="$HOME/dotfiles"
 echo "start setup..."
 if [ ! -d "$PROJECT_ROOT" ]; then
     git clone https://github.com/Kiyo510/dotfiles.git "$PROJECT_ROOT"
+elif [ "${DOTFILES_NO_UPDATE:-}" = "true" ]; then
+    # CI では checkout した版をそのまま試すので、master に切り替えて pull しない
+    echo "$PROJECT_ROOT already downloaded. DOTFILES_NO_UPDATE=true なので更新しません"
 else
     echo "$PROJECT_ROOT already downloaded. Updating..."
     cd "$PROJECT_ROOT"
