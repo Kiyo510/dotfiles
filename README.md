@@ -22,6 +22,8 @@ setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。
 
 2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。外部スキルは `~/.agents/skills/<名前>` があれば飛ばす。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
 
+2 回目以降は、どのディレクトリからでも zsh の関数 `dotfiles-sync` で流せる。中身は `bash ~/dotfiles/setup.sh` で、`make setup` と同じ setup.sh を流す。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
+
 流し終えたら、次を手で行う。
 
 1. SSH 鍵を GitHub に登録し、submodule（Alacritty のテーマと tmux-resurrect）を取ってくる。setup.sh は submodule を取らないので、このままだと Alacritty のテーマと tmux の復元が空になる。`.gitconfig` が https を ssh に書き換えるので、鍵の登録が先になる
@@ -129,7 +131,7 @@ vim が表示したパスに `ls` でファイルがあれば合っている。�
 
 | ターゲット | すること |
 |---|---|
-| `make setup` | `setup.sh` を流す |
+| `make setup` | `setup.sh` を流す。どのディレクトリからでも打てる zsh の関数 `dotfiles-sync` も同じものを流す |
 | `make deploy` | `link.sh` でシンボリックリンクを張る。何度流しても同じ結果になる |
 | `make deploy-dry-run` | `make deploy` で何が起きるかだけを表示する |
 | `make brew-bundle` | 共通の `Brewfile` のうち足りないものを入れる（更新はしない） |
