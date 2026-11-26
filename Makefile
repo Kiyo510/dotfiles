@@ -6,7 +6,7 @@ setup:
 
 .PHONY: sync-vscode
 sync-vscode:
-	@echo "------------------Start Sync VSCode Settings.-----------------"
+	@echo "------------------Start Sync VSCode Extensions.-----------------"
 	@cd vscode/ && ./sync.sh
 	@echo "--------------------Finished Successfully.--------------------"
 
