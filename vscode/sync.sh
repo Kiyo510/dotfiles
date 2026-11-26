@@ -14,7 +14,10 @@ if [ -x "$(command -v code)" ]; then
         if printf '%s\n' "$installed" | grep -qxF "$lower"; then
             continue
         fi
-        code --install-extension "$line" </dev/null
+        # マーケットプレイスから消えた拡張（bung87.rails など）は exit 1 になる。1 つ入らなくても残りを入れ、setup.sh も止めない
+        if ! code --install-extension "$line" </dev/null; then
+            echo "VSCode の拡張 $line を入れられませんでした。止めずに進めます" >&2
+        fi
     done <"${SCRIPT_DIR}/extensions"
 
     code --list-extensions >"${SCRIPT_DIR}/extensions"
