@@ -8,7 +8,7 @@
 |---|---|
 | 1 | 新しい Mac も既存 PC も、同じ setup.sh を流す。setup.sh は何度流しても安全にする |
 | 2 | 初回は curl のワンライナー、2 回目以降は `make setup` か zsh の関数 `dotfiles-sync`（どこからでも打てる）。どれも同じ setup.sh を流す |
-| 3 | プロファイル（work／personal）は `~/.config/dotfiles/profile` に保存する。環境変数 `DOTFILES_PROFILE` があればそれを使い、ファイルに書く。どちらも無ければ「personal でよいか」を対話で聞く。端末でない（`[ -t 0 ]` が偽）ときは聞かずに personal |
+| 3 | プロファイル（work／personal）は `~/.config/dotfiles/profile` に保存する。環境変数 `DOTFILES_PROFILE` があればそれを使い、ファイルに書く。どちらも無ければ「personal でよいか」を対話で聞く。端末でない（`[ -t 0 ]` が偽）ときは聞かずに personal。対話で決めたときもファイルに書き、端末でないときの personal は書かない（次に端末で流したときに聞くため）。`DOTFILES_PROFILE` が work／personal 以外なら止まり、ファイルの中身が不正なら決め直す（Step 2 の実装で決めた） |
 | 4 | SSH 鍵は setup.sh が作り、gh で GitHub に登録する |
 | 5 | 鍵は ed25519・パスフレーズ付き。パスフレーズは対話で入れ、`ssh-add --apple-use-keychain` でキーチェーンに保存する。`~/.ssh/config` に `Host github.com` の `UseKeychain yes`・`AddKeysToAgent yes`・`IdentityFile` が無ければ書き足す（`~/.ssh` は dotfiles で管理しない方針のまま。リンクにはしない） |
 | 6 | 鍵の登録に失敗しても止めない。submodule は `.gitconfig` の https→ssh の書き換えを一時的に外して https で取り、最後に「未登録」と知らせる |
@@ -76,7 +76,13 @@ setup.sh の流れ（目標）:
 - 環境変数あり／ファイルだけ／どちらも無く端末（「はい」「いいえ」の両方）／どちらも無く端末でない、を試した
 - README の `DOTFILES_PROFILE=work` の説明が、2 回目以降は付けなくてよいことを含む
 
-**進み具合**: 未着手
+**進み具合**: 完了（7a7ae21）
+
+申し送り:
+
+- 試験は一時 HOME で、setup.sh の Claude Code の settings.json より前を、link.sh をスタブにし、make をスタブにして流した（`DOTFILES_NO_UPDATE=true`）。端末ありは `script -q /dev/null` で擬似端末を作った。macOS の `script` は入力のパイプが閉じると ^D を送るので、`(sleep 2; printf 'n\n'; sleep 3) | script ...` のように子が read するまでパイプを開けておく。Step 6 の鍵のパスフレーズなど、ほかの対話を試すときも同じ
+- bash の文字列で、変数の直後に全角の文字（「（」など）を置くと、変数名の一部と読まれて `unbound variable` で止まる。`${VAR}（` のように波括弧で囲む
+- 実機の `~/.config/dotfiles/profile` はまだ無い。この Mac で次に setup.sh を端末で流すと確認が出る
 
 ## Step 3: 2 回目以降の副作用を無くす
 
