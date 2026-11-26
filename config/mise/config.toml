@@ -1,5 +1,7 @@
 [tools]
 node = "24.17.0"
+# 以前は ~/.tool-versions の python の行を mise が読んでいた。~/.tool-versions は asdf の go だけにしたので、ここに書く
+python = "3.12.5"
 
 [settings]
 # go は asdf で管理するため mise からは完全に無視させる
