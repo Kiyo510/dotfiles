@@ -16,7 +16,7 @@
 DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode・macOS・git・Go の設定、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+setup.sh は上から順に、clone、シンボリックリンク（`link.sh`）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、Claude Code の外部スキルの導入、VSCode・macOS・git の設定、Go のツールの導入（asdf に go が入っているときだけ）、z の導入を行う。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
 
 流し終えたら、次を手で行う。
 
