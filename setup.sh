@@ -183,11 +183,35 @@ fi
 
 # Claude Code の外部スキル（~/.agents/skills に入り、~/.claude/skills からリンクされる）は dotfiles に入れず、ここで入れ直す
 # https://github.com/vercel-labs/skills
+# ~/.agents/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる
+missing_skills() {
+    local name
+    for name in "$@"; do
+        if [ ! -e "$HOME/.agents/skills/$name" ]; then
+            printf '%s\n' "$name"
+        fi
+    done
+}
+
+add_skills() {
+    local repo="$1" missing
+    shift
+    missing=()
+    while IFS= read -r name; do
+        missing+=("$name")
+    done < <(missing_skills "$@")
+    if [ "${#missing[@]}" -eq 0 ]; then
+        echo "$repo の外部スキルは入っているので飛ばします"
+        return 0
+    fi
+    npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"
+}
+
 if command -v npx >/dev/null 2>&1; then
-    npx -y skills add mattpocock/skills -g -a claude-code -y \
-        --skill caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
-                setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
-    npx -y skills add coji/natural-japanese -g -a claude-code -y --skill natural-japanese
+    add_skills mattpocock/skills \
+        caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
+        setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
+    add_skills coji/natural-japanese natural-japanese
 else
     echo "npx がないので Claude Code の外部スキルを入れていません（Node を入れてから setup.sh を流し直す）" >&2
 fi
