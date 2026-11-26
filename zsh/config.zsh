@@ -113,6 +113,13 @@ setopt AUTO_CD
 ## 環境変数を補完
 setopt AUTO_PARAM_KEYS
 
+# dotfiles の setup.sh を、どのディレクトリからでも流す（make setup と同じもの）。
+# 引数はそのまま渡し、DOTFILES_PROFILE などの環境変数は付けて打てば子に引き継がれる。
+# 実行ビットに頼らないよう bash で起こす。パスは setup.sh の PROJECT_ROOT と同じ ~/dotfiles に合わせる
+function dotfiles-sync() {
+    bash "$HOME/dotfiles/setup.sh" "$@"
+}
+
 # manual
 function mm() {
     if [[ $1 ]]; then
