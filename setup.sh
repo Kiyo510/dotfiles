@@ -230,8 +230,9 @@ else
     echo "asdf の go が無いので Go のツールを入れていません（asdf で go を入れてから bash asdf/go/sync.sh を流す）" >&2
 fi
 
-# install z
-if ! command -v z >/dev/null 2>&1; then
+# install z。z は zsh の関数なので bash の command -v では見えない。~/z の有無で判定する
+# （以前は command -v z で判定していたので、2 回目に git clone が「既にある」で失敗し、set -e で止まっていた）
+if [ ! -d "$HOME/z" ]; then
     echo 'install z..'
     cd "$HOME"
     git clone https://github.com/rupa/z.git "$HOME/z"
