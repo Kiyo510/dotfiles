@@ -1,6 +1,7 @@
 tap "aquasecurity/trivy", trusted: true
 tap "goodwithtech/r", trusted: true
 tap "hashicorp/tap", trusted: true
+tap "kiyo510/tap", trusted: true
 tap "qmk/qmk", trusted: true
 tap "remind101/formulae", trusted: true
 # Run your GitHub Actions locally
@@ -294,7 +295,7 @@ brew "qmk/qmk/mdloader"
 # Easily assume AWS roles in your terminal
 brew "remind101/formulae/assume-role"
 # GPU-accelerated terminal emulator
-cask "alacritty"
+cask "kiyo510/tap/alacritty"
 # Application launcher and productivity software
 cask "alfred"
 # Tools for building Android applications
@@ -342,7 +343,7 @@ cask "sequel-ace"
 cask "session-manager-plugin"
 # Team communication and collaboration software
 cask "slack"
-cask "spectacle"
+cask "kiyo510/tap/spectacle"
 # Unpacks archive files
 cask "the-unarchiver"
 # Open-source code editor
