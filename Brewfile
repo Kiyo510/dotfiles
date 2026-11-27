@@ -1,6 +1,5 @@
 tap "aquasecurity/trivy", trusted: true
 tap "goodwithtech/r", trusted: true
-tap "hashicorp/tap", trusted: true
 tap "kiyo510/tap", trusted: true
 tap "qmk/qmk", trusted: true
 tap "remind101/formulae", trusted: true
@@ -286,8 +285,6 @@ brew "zsh"
 brew "aquasecurity/trivy/trivy"
 # Container Image Linter for Security
 brew "goodwithtech/r/dockle"
-# Terraform
-brew "hashicorp/tap/terraform"
 # QMK keyboard firmware flasher (HID bootloader)
 brew "qmk/qmk/hid_bootloader_cli"
 # QMK keyboard firmware flasher (Microchip SAM)
