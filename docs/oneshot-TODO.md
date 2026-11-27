@@ -238,4 +238,12 @@ setup.sh の流れ（目標）:
 - `make doctor`・`make brew-upgrade` が make のターゲット表にある
 - 社名・社内ホスト・社内スキル名を書いていない。`make check-private` が 0 件
 
-**進み具合**: 未着手
+**進み具合**: 完了（9b89399）。`make check-private` は「仕事固有語は 0 件です。」。ドキュメントだけのコミットなので spec-verifier の照合は省いた
+
+申し送り:
+
+- 止まる場面は完了条件の 3 つに、setup.sh が実際に止まる「Homebrew を入れたのに brew が見つからない」「DOTFILES_PROFILE が不正」を足して 5 つにした。止まらずに進むもの（VSCode の拡張が入らない等）も同じ節に書いた
+- 鍵のパスフレーズの行には「本物の鍵の作成と登録は、まだ手元で通していない」と注記した（Step 9 の【未検証】と同じ）
+- 仕事用のローカルファイルの表に「`~/.claude` の下に実体のまま置いた仕事用のスキル・rules・hooks」の行を足し、置いたあとに `make claude-settings` を流し直すと書いた
+- 「setup.sh がすること」（14 手順）と「CI は setup.sh を 2 回流す」の節を足した。CI の結果は Step 9 と同じく push 待ちで【未検証】
+- Step 9 の「CI はキャッシュが当たっても SKIP_BREW_BUNDLE を立てない」は、まだユーザーの確認待ち
