@@ -2,74 +2,81 @@
 
 仕事用と個人用の 2 台の Mac で同じ設定を使うための dotfiles。リポジトリは公開なので、仕事固有の設定は git 管理外のローカルファイルに置き、ここには汎用の設定だけを入れる。
 
-## 新しい Mac は setup.sh を 1 回流し、残りを手で仕上げる
+## 導入も更新も setup.sh を流すだけで済む
 
-ここでいう「新しい Mac」は `~/dotfiles` がまだ無い Mac のこと。setup.sh は `~/dotfiles` の有無で動きを変え、無ければ clone から始める。
+新しい Mac（`~/dotfiles` がまだ無い Mac）は、次の 1 行を流す。setup.sh が Homebrew を入れてから `~/dotfiles` を clone し、残りの設定まで進める。
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-仕事用 PC では、初回の確認「personal にしますか？」に `n` と答えるか、`DOTFILES_PROFILE=work` を付けて流す。プロファイルが work だと、Homebrew が `make brew-bundle` ではなく `make brew-bundle-work`（共通＋仕事用）になる。
+既存の PC は、どのディレクトリからでも `dotfiles-sync` を打つ（`~/dotfiles` で `make setup` を打っても同じ）。setup.sh が `git pull --rebase` で最新を取り込み、足りないものだけを入れる。
+
+```bash
+dotfiles-sync
+```
+
+`dotfiles-sync` は `zsh/config.zsh` で定義した zsh の関数で、中身は `bash ~/dotfiles/setup.sh`。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
+
+何度流しても安全に作ってあり、変える必要が無いものには触らない。最後に `make doctor` が、setup.sh では済ませられず手作業が残っているものだけを一覧で出す（「残っている手作業は make doctor が一覧で出す」の節）。何も残っていなければ「完了」とだけ出る。
+
+## 対話で聞かれるのは 4 種類で、どれも必要なときにしか出ない
+
+| 聞かれること | 出る場面 |
+|---|---|
+| Homebrew のインストーラーのパスワード | Homebrew が入っていないとき（新しい Mac の 1 回目） |
+| プロファイルを personal にするか（`n` なら work） | `DOTFILES_PROFILE` も `~/.config/dotfiles/profile` も無いとき |
+| SSH 鍵のパスフレーズ | `ssh -T git@github.com` が通らず端末のとき。鍵が無ければ `ssh-keygen` で作るときに決め、`ssh-add --apple-use-keychain` でキーチェーンに入れるときにもう一度入れる（本物の鍵の作成と登録は、まだ手元で通していない） |
+| gh のブラウザでの認証 | 公開鍵を GitHub に登録するときに、gh が未ログインか、`admin:public_key` の権限が無いとき |
+
+仕事用 PC では、プロファイルの確認に `n` と答えるか、初回から `DOTFILES_PROFILE=work` を付けて流す。プロファイルが work だと、`brew bundle` が仕事用の `Brewfile.work`・`Brewfile.local` も入れ、`make doctor` が仕事用のローカルファイルも確かめる。
 
 ```bash
 DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-決まったプロファイルは `~/.config/dotfiles/profile` に保存されるので、2 回目以降は `DOTFILES_PROFILE` を付けなくてよい。プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まり、環境変数を付けるとファイルも書き換わる。端末でない（CI など）ときは確認せず personal にし、ファイルには書かない。
+プロファイルは `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → 確認の順で決まる。環境変数か確認で決めたときは `~/.config/dotfiles/profile` に書くので、2 回目以降は付けなくてよい。端末でない（CI など）ときは何も聞かない。プロファイルは personal にしてファイルには書かず、SSH 鍵の作成と登録も飛ばす。
 
-setup.sh は上から順に、clone、シンボリックリンク（`link.sh`。VSCode の `settings.json`・`keybindings.json` もここで張る）、Homebrew と `brew bundle`、Claude Code の `~/.claude/settings.json` の生成、`mise install` で Node を入れてからの Claude Code の外部スキルの導入（`mise exec -- npx -y skills add ...`）、asdf で go を入れてからの Go のツールの導入（`asdf plugin add golang`・`asdf install`・`asdf/go/sync.sh`）、VSCode の拡張、Alfred の Sync folder を Google Drive に向けること、macOS の設定、z の導入を行う。go の版は `asdf/.tool-versions`（golang の 1 行。`~/.tool-versions` にリンクする）で決まる。python は mise の担当なので、ここには書かず `config/mise/config.toml` に書く。`settings.json` は無いときだけ生成し、既にあれば差分を表示するだけにしている（理由は「Claude Code の settings.json は生成物」の節）。
+## setup.sh が自分で止まるのは 5 つの場面で、直してから流し直せば続きから進む
 
-2 回目以降に流しても、変える必要が無いものには触らない。`brew bundle` は足りないものだけを入れて更新はしない（更新は `make brew-upgrade`）。失敗しても止まらず、標準エラーに出して先へ進む。`mise install` と `asdf install` は入っている版を入れ直さない。外部スキルは `~/.claude/skills/<名前>` があれば飛ばす。Go のツールは `go install <ツール>@latest` を毎回流す。macOS の設定は今の値と違う項目だけを書き、書いたときだけ Dock や Finder を再起動する。
+どれも、何が起きたかと次にすることを標準エラーに出してから止まる。
 
-2 回目以降は、どのディレクトリからでも zsh の関数 `dotfiles-sync` で流せる。中身は `bash ~/dotfiles/setup.sh` で、`make setup` と同じ setup.sh を流す。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
+| 止まる場面 | そのときにすること |
+|---|---|
+| `~/dotfiles` に未コミットの変更がある（追跡しているファイルだけを数える。`git add` していないファイルは数えない） | 残したい変更はコミットし、要らなければ `git restore` で捨ててから流し直す。`git stash` はしない（戻し忘れて見えなくなるため） |
+| Alfred の設定が `~/dotfiles/alfred` を指している（以前の setup.sh で導入した PC） | setup.sh が `~/alfred-backup-YYYYMMDD` に写しを取ってある。Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Sync folder を Google Drive に移してから流し直す。`alfred/` は git 管理から外したので、そのまま pull すると Alfred の設定を失う |
+| `git pull --rebase origin master` が衝突した | setup.sh が `git rebase --abort` で pull の前の状態に戻してある。`~/dotfiles` で手で pull し、衝突を直してから流し直す |
+| Homebrew を入れたのに `brew` が見つからない（`/opt/homebrew/bin/brew` も `/usr/local/bin/brew` も無い） | Homebrew のインストーラーの出力を見て入れ直してから流し直す |
+| `DOTFILES_PROFILE` が work でも personal でもない | 正しい値にして流し直す |
 
-setup.sh は最後に `make doctor` を流し、手作業が残っているものだけを一覧で出す（後述の「make doctor」の節）。何も残っていなければ「完了」とだけ出る。一覧に出たものを、次の手順で片づける。
+master 以外のブランチにいるときは、作業中とみなして pull せずに先へ進む。push していないコミットは `--rebase` で載せ直す。
 
-1. setup.sh が SSH 鍵の登録に失敗した（「SSH 鍵を GitHub に登録できませんでした」と出た）ときは、setup.sh を端末で流し直す。setup.sh は `ssh -T git@github.com` が通らなければ、端末のときだけ `~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh`（ブラウザで認証）で公開鍵を GitHub に登録する。submodule（Alacritty のテーマと tmux-resurrect）は、SSH が通らなければ `.gitconfig` の https→ssh の書き換えを外して https で取るので、登録に失敗しても空にはならない
+止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`・外部スキル・Go のツールの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗したときは、submodule（Alacritty のテーマと tmux-resurrect）を `.gitconfig` の https→ssh の書き換えを外して https で取るので、submodule は空にならない。登録は、端末で setup.sh を流し直すと続きから行う。
 
-2. setup.sh が「Alfred の設定画面（Advanced → Syncing の Set preferences folder）で…指定してください」と出したときは、その画面で Google Drive の `Alfred.alfredpreferences` を Sync folder に指定する。Alfred の設定は dotfiles では管理せず、Google Drive に置く。setup.sh は `~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、Alfred の `prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上見つかったときと、`current` がまだ `~/dotfiles/alfred` を指しているときは、向け直さずに上の案内を出す。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい
-3. 仕事用 PC なら、ローカルファイル（後述）を置いて `make claude-settings` を流し直す
-4. SKK の辞書・Alacritty の版・入らなかった brew のものは、`make doctor` の一覧に出た案内に従う
+## setup.sh がすること
 
-## 既存の個人 PC は自分の変更をコミットしてから取り込む
+上から順に次を行う。
 
-既存の PC では、次の順に手で進める。setup.sh は `~/dotfiles` に未コミットの変更があると止まり、Alfred の設定フォルダが `~/dotfiles/alfred` を指していると写し（`~/alfred-backup-YYYYMMDD`）を取って止まる。master 以外のブランチでは pull しない。
-
-pull の前に Alfred の設定を dotfiles の外へ移す。以前の setup.sh は Alfred の設定フォルダを `~/dotfiles/alfred` へのリンクにしていた。今は `alfred/` を git 管理から外したので、pull すると `~/dotfiles/alfred` のファイルが消え、Alfred の設定を失う。
-
-```bash
-ls -l ~/Library/Application\ Support/Alfred/      # Alfred.alfredpreferences が ~/dotfiles/alfred を指していないか
-cat ~/Library/Application\ Support/Alfred/prefs.json 2>/dev/null   # Sync folder を使っていれば current にパスがある
-```
-
-どちらかが `~/dotfiles/alfred` を指していたら、先に `cp -R ~/dotfiles/alfred ~/alfred-backup` で写しを取る。そのうえで Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Sync folder を dotfiles の外（写しの `~/alfred-backup` や iCloud Drive など）に移す。
-
-```bash
-cd ~/dotfiles
-git status                  # 未コミットの変更を確かめる
-git add -p && git commit    # 残したい変更は先にコミットする（要らなければ git restore で捨てる）
-git pull --rebase           # 衝突したら直して git rebase --continue
-git submodule update --init
-
-make deploy-dry-run         # 何が退避・リンクされるかを先に見る
-make deploy                 # リンク先に実体があれば <リンク先>.bak-YYYYMMDD に退避してから張る
-
-make claude-settings-diff   # 今の ~/.claude/settings.json と生成結果の差分を見る
-make claude-settings        # 残したい差分を base か company に移してから流す
-
-make brew-bundle            # 仕事用 PC なら make brew-bundle-work
-```
-
-`make brew-bundle` は足りないものだけを入れ、入っているものは更新しない（`--no-upgrade`）。更新したいときは `make brew-upgrade` を流す。Brewfile に無いものは消さない（`brew bundle cleanup` はどこからも呼んでいない）。
+1. Homebrew が無ければ入れ、今のシェルで `brew shellenv` を読む。まっさらな Mac には git が無いので、clone より先に入れる（Homebrew のインストーラーが Command Line Tools を入れる）
+2. `~/dotfiles` が無ければ clone し、あれば上の確かめをしてから pull する（`DOTFILES_NO_UPDATE=true` なら pull しない）
+3. プロファイルを決める
+4. `link.sh` でシンボリックリンクを張る。リンク先に実体があれば `<リンク先>.bak-YYYYMMDD` に退避してから張る。VSCode の `settings.json`・`keybindings.json` もここで張る
+5. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）
+6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
+7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
+8. submodule を取る
+9. `mise install` で Node と python を入れ（版は `config/mise/config.toml`）、Claude Code の外部スキルを `mise exec -- npx -y skills add ...` で入れる。`~/.claude/skills/<名前>` があるものは飛ばす
+10. asdf で go を入れ（版は `asdf/.tool-versions`。`~/.tool-versions` にリンクする）、`asdf/go/sync.sh` で Go のツールを `go install <ツール>@latest` で入れる。Go のツールは毎回流し、更新も兼ねる
+11. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
+12. Alfred の Sync folder を Google Drive に向ける。`~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、`prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上あるときは、Alfred の設定画面で指定する手順を出して進む。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい
+13. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
+14. `make doctor`
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
-取り込んだあと、`make doctor` で残っている手作業を確かめる。
-
 ## 仕事固有の設定は git 管理外のローカルファイルに置く
 
-公開側のファイルは、次のローカルファイルを「あれば読む」だけにしている。どれも無くても動くので、個人 PC では作らなくてよい。
+仕事用 PC では、setup.sh を流したあとに次のローカルファイルを手で置き、`make claude-settings` を流し直す。公開側のファイルはこれらを「あれば読む」だけにしている。どれも無くても動くので、個人 PC では作らなくてよい。
 
 | ファイル | 役割 | 無いとき |
 |---|---|---|
@@ -79,6 +86,7 @@ Homebrew は公式でない tap の formula を、信頼を登録するまで読
 | `~/.dotfiles-private-words` | 公開してはいけない語のリスト（1 行 1 語）。`make check-private` が読む | `make check-private` が警告して失敗する。ほかには影響しない |
 | `~/.config/spotlight-priority-files` | スキル spotlight-reindex-fix で優先して索引させるファイル（1 行 1 パス） | 優先取り込みを何もしない |
 | `~/dotfiles/Brewfile.local` | 公開したくない tap・formula・mas のアプリ（仕事用の mas のアプリもここに置く） | `make brew-bundle-work` が飛ばす |
+| `~/.claude` の下に実体のまま置いた仕事用のスキル・rules・hooks | 仕事用の Claude Code のスキルなど。名前を公開できないので、`link.sh` ではリンクせず、ここにも名前を書かない | 何も読まない。`make doctor` も確かめない |
 
 `zsh/local.zsh` と `Brewfile.local` はリポジトリの中にあるが、`.gitignore` で除外している。
 
@@ -110,6 +118,10 @@ push の前に `make check-private` を流し、0 件で終わることを確か
 - `brew bundle check --no-upgrade` で、Brewfile のうち入っていないもの（work なら `Brewfile.work`・`Brewfile.local` も）
 
 プロファイルは setup.sh と同じく `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → personal の順に決める。仕事用のローカルファイルのうち、`~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks は名前を公開できないので、`make doctor` では確かめない。
+
+## CI は setup.sh を 2 回流し、2 回目に何も変わらないことを確かめる
+
+GitHub Actions（`.github/workflows/macos.yml`、macOS 15）は、`DOTFILES_PROFILE=personal`・`DOTFILES_NO_UPDATE=true` で setup.sh を流したあと、`scripts/check-second-run.sh` で 2 回目を流す。2 回目に次のどれかが外れれば失敗にする: link.sh が「変更 0 件」、brew の新規インストールが 0 件、`killall` が走らない、`~/dotfiles` の `git status --porcelain` が空、setup.sh が exit 0 で終わる。`make doctor` の結果はログに出すだけで、合否には使わない。同じスクリプトは手元でも流せる（setup.sh をもう一度流すことになる）。
 
 ## 新しい Mac で setup.sh を最後まで流したことはまだ無い
 
