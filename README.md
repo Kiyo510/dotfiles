@@ -60,8 +60,8 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 1. Homebrew が無ければ入れ、今のシェルで `brew shellenv` を読む。まっさらな Mac には git が無いので、clone より先に入れる（Homebrew のインストーラーが Command Line Tools を入れる）
 2. `~/dotfiles` が無ければ clone し、あれば上の確かめをしてから pull する（`DOTFILES_NO_UPDATE=true` なら pull しない）
 3. プロファイルを決める
-4. `link.sh` でシンボリックリンクを張る。リンク先に実体があれば `<リンク先>.bak-YYYYMMDD` に退避してから張る。VSCode の `settings.json`・`keybindings.json` もここで張る
-5. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）
+4. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）。`.gitconfig` が https の GitHub を ssh に書き換えるので、鍵を登録する前でも tap を clone できるよう、リンクより先に流す
+5. `link.sh` でシンボリックリンクを張る。リンク先に実体があれば `<リンク先>.bak-YYYYMMDD` に退避してから張る。VSCode の `settings.json`・`keybindings.json` もここで張る
 6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
 7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
 8. submodule を取る
