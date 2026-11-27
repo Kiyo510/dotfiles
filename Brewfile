@@ -171,8 +171,6 @@ brew "k6"
 brew "libedit"
 # Provides library functionality for FIDO U2F & FIDO 2.0, including USB
 brew "libfido2"
-# C library of Git core methods that is re-entrant and linkable
-brew "libgit2@1.6"
 # Conversion library
 brew "libiconv"
 # Multi-platform support library with a focus on asynchronous I/O
