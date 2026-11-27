@@ -27,7 +27,7 @@ fi
 [ ${#tests[@]} -gt 0 ] || { echo "対応するテストが見つからない。テストファイルを引数で渡す" >&2; exit 1; }
 
 C=$(docker ps --filter "label=com.docker.compose.project.working_dir=$root" --filter "label=com.docker.compose.service=app" --format '{{.Names}}' | head -1)
-[ -n "$C" ] || { echo "app コンテナが動いていない（$root）" >&2; exit 1; }
+[ -n "$C" ] || { echo "app コンテナが動いていない（${root}）" >&2; exit 1; }
 # Infection は最初にテストが全部通ることを求め、落ちると理由の分かりにくいエラーで止まる。
 # テスト用 DB はセッション間で共有され、同時に流すと落ちるテストもあるので、先に普通に流して切り分ける
 for t in "${tests[@]}"; do

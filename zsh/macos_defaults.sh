@@ -25,7 +25,7 @@ set_default() {
         -int|-integer) want_type="integer"; want="$value" ;;
         -float) want_type="float"; want="$value" ;;
         -string) want_type="string"; want="$value" ;;
-        *) echo "set_default: 型 $type には対応していません（$domain $key）" >&2; return 1 ;;
+        *) echo "set_default: 型 $type には対応していません（$domain ${key}）" >&2; return 1 ;;
     esac
     cur_type="$(defaults read-type "$domain" "$key" 2>/dev/null | sed 's/^Type is //' || true)"
     cur="$(defaults read "$domain" "$key" 2>/dev/null || true)"
@@ -38,7 +38,7 @@ set_default() {
             return 0
         fi
     fi
-    echo "defaults write $domain $key $type $value（今は ${cur_type:-未設定} ${cur}）"
+    echo "defaults write $domain $key $type ${value}（今は ${cur_type:-未設定} ${cur}）"
     defaults write "$domain" "$key" "$type" "$value"
     MACOS_DEFAULTS_CHANGED=1
 }

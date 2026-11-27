@@ -3,7 +3,7 @@
 # 使い方: bash prioritize.sh            # PRIORITY_FILES を取り込む
 #         bash prioritize.sh --list     # PRIORITY_FILES のファイル名だけを1行ずつ出す（他スクリプトの既定値用）
 # -E 直後は全体の取り込みに数十分〜1時間かかるため、毎日使うファイルだけ先に載せる。
-# 優先ファイルの一覧は環境ごとに違うので、ローカルの $SPOTLIGHT_PRIORITY_FILES（既定 ~/.config/spotlight-priority-files、
+# 優先ファイルの一覧は環境ごとに違うので、ローカルの ${SPOTLIGHT_PRIORITY_FILES}（既定 ~/.config/spotlight-priority-files、
 # 1 行 1 パス・# で始まる行と空行は無視）から読む。ファイルが無ければ一覧は空。
 set -u
 
@@ -17,7 +17,7 @@ if [ -f "$LIST" ]; then
 fi
 if [ "${#PRIORITY_FILES[@]}" -eq 0 ]; then
   [ "${1:-}" = "--list" ] && exit 0
-  echo "優先ファイルの一覧（$LIST）が無いか空なので、何もしません"
+  echo "優先ファイルの一覧（${LIST}）が無いか空なので、何もしません"
   exit 0
 fi
 
