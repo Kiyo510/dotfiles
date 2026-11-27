@@ -78,7 +78,7 @@ fi
 # 1. link.sh
 link_summary="$(grep -E '^変更 [0-9]+ 件' "$LOG.plain" || true)"
 if [ "$(printf '%s\n' "$link_summary" | grep -c '^変更 0 件')" -eq 1 ] && [ "$(printf '%s\n' "$link_summary" | grep -c .)" -eq 1 ]; then
-    result OK "link.sh が変更 0 件（$link_summary）"
+    result OK "link.sh が変更 0 件（${link_summary}）"
 elif [ -z "$link_summary" ]; then
     result NG "link.sh の「変更 N 件」の行が無い（link.sh が流れていない）"
 else
@@ -132,7 +132,7 @@ else
     result OK "$PROJECT_ROOT の git status --porcelain が空"
 fi
 
-echo "（2 回目のログ: $LOG）"
+echo "（2 回目のログ: ${LOG}）"
 if [ "$ng" -ne 0 ]; then
     echo "2 回目に変化がありました" >&2
     exit 1

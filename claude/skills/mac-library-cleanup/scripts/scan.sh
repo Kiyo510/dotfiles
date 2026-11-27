@@ -13,7 +13,7 @@ section "~/Library 直下（上位20）"
 du -d1 -h "$L" 2>/dev/null | sort -rh | head -20
 
 for d in Containers Caches "Application Support" Logs Developer; do
-  section "$d（上位20）"
+  section "${d}（上位20）"
   du -d1 -h "$L/$d" 2>/dev/null | sort -rh | head -20
 done
 
