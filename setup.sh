@@ -155,11 +155,13 @@ decide_profile
 echo "プロファイル: $PROFILE"
 
 cd "$PROJECT_ROOT"
-source "$PROJECT_ROOT/link.sh"
 
 # SKIP_BREW_BUNDLE=true なら飛ばす（以前の CI はキャッシュが当たると立てていた。今の CI は立てず、2 回目の判定 scripts/check-second-run.sh は外して流す）。
 # 入っているものは更新しない（--no-upgrade。更新は make brew-upgrade）。
 # 1 つ入らなくても残りの設定は進めたいので、失敗しても止めずに標準エラーに出す。入らなかったものは brew bundle check で分かる
+# link.sh より前に流す。link.sh がリンクする .gitconfig は https の GitHub を ssh に書き換えるので、
+# 鍵を GitHub に登録する前（新しい Mac・CI）だと tap の clone が Permission denied (publickey) で落ちる。
+# brew は GIT_CONFIG_GLOBAL などの環境変数を子プロセスに渡さないので、brew の側からは外せない
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
     if ! make -C "$PROJECT_ROOT" brew-bundle; then
         echo "make brew-bundle が失敗しました。止めずに進めます（入らなかったものは brew bundle check --file=$PROJECT_ROOT/Brewfile で確かめる）" >&2
@@ -169,6 +171,8 @@ if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
         echo "make brew-bundle-work-only が失敗しました。止めずに進めます（brew bundle check --file=$PROJECT_ROOT/Brewfile.work で確かめる）" >&2
     fi
 fi
+
+source "$PROJECT_ROOT/link.sh"
 
 # Claude Code の ~/.claude/settings.json は、無いとき（新しい Mac）だけ生成する。
 # 既にあれば /config などで画面から変えた設定を消さないよう、差分を見せるだけにする
