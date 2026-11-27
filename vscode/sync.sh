@@ -14,17 +14,21 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 echo "start sync vscode extensions.."
 if [ -x "$(command -v code)" ]; then
     installed="$(code --list-extensions </dev/null | tr '[:upper:]' '[:lower:]')"
+    # 入っていない拡張を集め、1 回の code でまとめて入れる（1 つずつ code を起動すると、まっさらな Mac で 140 個に 2 分半かかる）
+    set --
     while read -r line; do
         [ -n "$line" ] || continue
         lower="$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')"
         if printf '%s\n' "$installed" | grep -qxF "$lower"; then
             continue
         fi
-        # マーケットプレイスから消えた拡張（bung87.rails など）は exit 1 になる。1 つ入らなくても残りを入れ、setup.sh も止めない
-        if ! code --install-extension "$line" </dev/null; then
-            echo "VSCode の拡張 $line を入れられませんでした。止めずに進めます" >&2
-        fi
+        set -- "$@" --install-extension "$line"
     done <"${SCRIPT_DIR}/extensions"
+    # マーケットプレイスから消えた拡張（bung87.rails など）があると、残りは入れたうえで exit 1 になる
+    # （入らなかったものは「Failed Installing Extensions:」の行に出る）。setup.sh は止めない
+    if [ "$#" -gt 0 ] && ! code "$@" </dev/null; then
+        echo "VSCode の拡張のうち入れられなかったものがあります（上の Failed Installing Extensions の行）。止めずに進めます" >&2
+    fi
 
     if [ "$DUMP" = true ]; then
         code --list-extensions </dev/null >"${SCRIPT_DIR}/extensions"
