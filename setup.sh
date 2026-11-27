@@ -471,7 +471,8 @@ source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 if [ ! -d "$HOME/z" ]; then
     echo 'install z..'
     cd "$HOME"
-    git clone https://github.com/rupa/z.git "$HOME/z"
+    # 他人の公開リポジトリなので、.gitconfig の insteadOf（https → ssh）を効かせず https で取る。鍵の登録前でも取れるように
+    GIT_CONFIG_GLOBAL=/dev/null git clone https://github.com/rupa/z.git "$HOME/z"
 else
     echo 'z already installed.'
 fi
