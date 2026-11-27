@@ -26,17 +26,9 @@ jobs:
       - name: Upgrade zsh
         run: brew install zsh
 
-      # Cellar・Caskroom をキャッシュし、brew bundle で入れ直す時間を減らす。
-      # キャッシュが当たっても 1 回目の brew bundle は飛ばさない（SKIP_BREW_BUNDLE を立てない）。tap と npm はキャッシュに入らないので、
-      # 飛ばすと 2 回目に初めて Tapping・Installing が出て、「2 回目に新規インストール 0 件」の判定が外れるため
-      - name: Cache brew install step
-        uses: actions/cache@v6
-        id: cache-setup
-        with:
-          path: |
-            /opt/homebrew/Cellar
-            /opt/homebrew/Caskroom
-          key: macos-setup-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Brewfile') }}
+      # brew のキャッシュ（Cellar・Caskroom）は使わない。キャッシュは /opt/homebrew/bin のリンクを戻さないので、
+      # 当たると brew bundle が入れ済みと見なしたもの（node など）のコマンドが無く、npm の行が落ちていた。
+      # 毎回まっさらな Mac と同じ状態から流す
 
       # App Store のものは CI で入れられないので全部飛ばす
       - name: Skip mas entries
