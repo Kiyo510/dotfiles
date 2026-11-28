@@ -12,6 +12,8 @@
 
 既存の PC は、どのディレクトリからでも `dotfiles-sync` を打つ（`~/dotfiles` で `make setup` を打っても同じ）。setup.sh が `git pull --rebase` で最新を取り込み、足りないものだけを入れる。
 
+`dotfiles-sync` が無い PC（2026-11-26 より前の setup.sh で入れた PC）は、1 回目だけ上のワンライナーを流す。`make setup` は手元の古い setup.sh を流し、古い版は確かめ無しに `git stash` してから pull するので、Alfred の設定を写し無しで失うことがある。ワンライナーなら最新の setup.sh が、pull の前に Alfred の写しを取る
+
 ```bash
 dotfiles-sync
 ```
@@ -53,7 +55,7 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 
 止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`・外部スキル・Go のツールの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗したときは、submodule（Alacritty のテーマと tmux-resurrect）を `.gitconfig` の https→ssh の書き換えを外して https で取るので、submodule は空にならない。登録は、端末で setup.sh を流し直すと続きから行う。
 
-## setup.sh がすること
+## setup.sh は次の 14 の手順を上から順に流す
 
 上から順に次を行う。
 
