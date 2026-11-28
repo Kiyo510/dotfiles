@@ -492,9 +492,12 @@ fi
 # doctor は常に 0 で終わるが、念のため失敗しても止めない
 DOTFILES_PROFILE="$PROFILE" make -C "$PROJECT_ROOT" --no-print-directory doctor || true
 
-# install zinit
-# ref: https://github.com/zdharma-continuum/zinit?tab=readme-ov-file#manual
-exec zsh
+# 最後に zsh を開き直して設定を読み込ませる（zinit の導入もここで .zshrc が行う）。
+# dotfiles-sync（zsh の関数）から流したときは DOTFILES_NO_EXEC_ZSH=1 が付くので開かない。開くと、打つたびに
+# 今の zsh の上に zsh が 1 段ずつ積み重なり、カレントも移る。設定の読み直しは dotfiles-sync の側で行う
+if [ "${DOTFILES_NO_EXEC_ZSH:-}" != "1" ]; then
+    exec zsh
+fi
 
 cat <<END
 **************************************************
