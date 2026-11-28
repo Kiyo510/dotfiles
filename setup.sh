@@ -492,8 +492,6 @@ else
     echo 'z already installed.'
 fi
 
-# source "$PROJECT_ROOT/vim/skk.sh"
-
 # 手作業が残っているもの（SSH 鍵の登録・Alfred の Sync folder・仕事用のローカルファイル・SKK の辞書・Alacritty の版・
 # 入らなかった brew のもの）を最後に一覧で出す。端末でないときの personal はファイルに書かないので、決めたプロファイルを渡す。
 # doctor は常に 0 で終わるが、念のため失敗しても止めない
