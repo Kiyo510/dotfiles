@@ -90,9 +90,7 @@ update_dotfiles() {
         echo "master 以外（${branch:-detached HEAD}）にいるので pull しません"
         return 0
     fi
-    # 取得だけは .gitconfig の insteadOf（https → ssh）を効かせず https で行う。鍵を GitHub に登録する前（登録に失敗して
-    # 流し直したときなど）でも、ここで止まらずに鍵の登録まで進めるように。載せ直しはコミットの名前とメールが要るので、普段の設定で行う
-    if ! GIT_CONFIG_GLOBAL=/dev/null git fetch origin master; then
+    if ! git fetch origin master; then
         echo "git fetch origin master が失敗したので止めます（ネットワークか GitHub への接続を確かめてから、もう一度流してください）。" >&2
         exit 1
     fi
@@ -168,9 +166,6 @@ cd "$PROJECT_ROOT"
 # SKIP_BREW_BUNDLE=true なら飛ばす（以前の CI はキャッシュが当たると立てていた。今の CI は立てず、2 回目の判定 scripts/check-second-run.sh は外して流す）。
 # 入っているものは更新しない（--no-upgrade。更新は make brew-upgrade）。
 # 1 つ入らなくても残りの設定は進めたいので、失敗しても止めずに標準エラーに出す。入らなかったものは brew bundle check で分かる
-# link.sh より前に流す。link.sh がリンクする .gitconfig は https の GitHub を ssh に書き換えるので、
-# 鍵を GitHub に登録する前（新しい Mac・CI）だと tap の clone が Permission denied (publickey) で落ちる。
-# brew は GIT_CONFIG_GLOBAL などの環境変数を子プロセスに渡さないので、brew の側からは外せない
 if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
     if ! make -C "$PROJECT_ROOT" brew-bundle; then
         echo "make brew-bundle が失敗しました。止めずに進めます（入らなかったものは brew bundle check --file=$PROJECT_ROOT/Brewfile で確かめる）" >&2
@@ -279,32 +274,22 @@ setup_github_ssh() {
     register_ssh_key || return 1
 }
 
-# SSH が通らず端末のときだけ鍵を作って登録する。端末でない（CI など）ときは飛ばす。
-# ssh -T は通信するので、結果を GITHUB_SSH に持ち、submodule の取り方の判定にも使う
-GITHUB_SSH=false
+# SSH が通らず端末のときだけ鍵を作って登録する。端末でない（CI など）ときは飛ばす
 if github_ssh_ok; then
-    GITHUB_SSH=true
     echo "GitHub に SSH で入れるので、SSH 鍵の処理を飛ばします"
 elif [ -t 0 ]; then
     if setup_github_ssh && github_ssh_ok; then
-        GITHUB_SSH=true
         echo "SSH 鍵を GitHub に登録しました"
     else
-        echo "SSH 鍵を GitHub に登録できませんでした。止めずに進めます（submodule は https で取ります。setup.sh を流し直すと続きから行う）" >&2
+        echo "SSH 鍵を GitHub に登録できませんでした。止めずに進めます（setup.sh を流し直すと続きから行う）" >&2
     fi
 else
     echo "端末でないので、SSH 鍵の作成と GitHub への登録を飛ばします"
 fi
 
-# submodule（Alacritty のテーマと tmux-resurrect）を取る。.gitconfig は https を ssh に書き換えるので、
-# SSH が通らないときは GIT_CONFIG_GLOBAL=/dev/null で ~/.gitconfig を読ませず、https のまま取る
+# submodule（Alacritty のテーマと tmux-resurrect）を取る。どちらも公開リポジトリで、https で取るので鍵は要らない
 submodule_ok=true
-if [ "$GITHUB_SSH" = true ]; then
-    git -C "$PROJECT_ROOT" submodule update --init || submodule_ok=false
-else
-    echo "GitHub に SSH で入れないので、submodule を https で取ります"
-    GIT_CONFIG_GLOBAL=/dev/null git -C "$PROJECT_ROOT" submodule update --init || submodule_ok=false
-fi
+git -C "$PROJECT_ROOT" submodule update --init || submodule_ok=false
 if [ "$submodule_ok" != true ]; then
     echo "git submodule update --init が失敗しました。止めずに進めます（cd $PROJECT_ROOT && git submodule update --init で取り直す）" >&2
 fi
@@ -323,13 +308,13 @@ fi
 # プラグインのスキルは /<プラグイン名>:<スキル名> で呼ぶ（例: /mattpocock-skills:tdd）。どちらのリポジトリも marketplace.json を持つ。
 # marketplace add も install も、入っていれば何もせず exit 0 を返す。~/.claude/settings.json の enabledPlugins と
 # extraKnownMarketplaces にも書き込むので、claude/settings.base.json にも同じものを置き、make claude-settings で消えないようにする。
-# GitHub は https で取る。CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 で ssh を選ばせず、GIT_CONFIG_GLOBAL=/dev/null で .gitconfig の
-# insteadOf（https → ssh）も効かせない（鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと clone が落ちる）。
+# GitHub は https で取る。CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 で ssh を選ばせない（鍵を GitHub に登録する前の新しい Mac や CI では、
+# ssh だと clone が落ちる）。
 # 以前は npx skills（vercel-labs/skills）で ~/.claude/skills にコピーしていた
 add_claude_plugin() {
     local repo="$1" plugin="$2"
-    if ! GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin marketplace add "$repo" --scope user </dev/null ||
-        ! GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin install "$plugin" --scope user </dev/null; then
+    if ! CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin marketplace add "$repo" --scope user </dev/null ||
+        ! CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin install "$plugin" --scope user </dev/null; then
         echo "Claude Code のプラグイン $plugin を入れられませんでした。止めずに進めます（setup.sh を流し直す）" >&2
     fi
 }
@@ -355,10 +340,8 @@ fi
 # asdf plugin add は入っていれば何もせず、asdf install も入っている版を入れ直さない。
 # asdf install は今いるディレクトリから上へ .tool-versions を探すので、~ で流す。
 # sync.sh は source すると $0 が setup.sh になり go_tool.txt を見失うので、別のプロセスで流す
-# asdf plugin add はプラグインの一覧とプラグインを git clone する。.gitconfig の insteadOf（https → ssh）を効かせず
-# https で取る（鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと Permission denied (publickey) で落ちる）
 if command -v asdf >/dev/null 2>&1; then
-    if GIT_CONFIG_GLOBAL=/dev/null asdf plugin add golang && (cd "$HOME" && asdf install); then
+    if asdf plugin add golang && (cd "$HOME" && asdf install); then
         if ! bash "$PROJECT_ROOT/asdf/go/sync.sh"; then
             echo "asdf/go/sync.sh が失敗しました。止めずに進めます（bash $PROJECT_ROOT/asdf/go/sync.sh で流し直す）" >&2
         fi
@@ -486,8 +469,7 @@ source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 if [ ! -d "$HOME/z" ]; then
     echo 'install z..'
     cd "$HOME"
-    # 他人の公開リポジトリなので、.gitconfig の insteadOf（https → ssh）を効かせず https で取る。鍵の登録前でも取れるように
-    GIT_CONFIG_GLOBAL=/dev/null git clone https://github.com/rupa/z.git "$HOME/z"
+    git clone https://github.com/rupa/z.git "$HOME/z"
 else
     echo 'z already installed.'
 fi

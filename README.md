@@ -53,7 +53,7 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 
 master 以外のブランチにいるときは、作業中とみなして pull せずに先へ進む。push していないコミットは `--rebase` で載せ直す。
 
-止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`・外部スキル・Go のツールの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗したときは、submodule（Alacritty のテーマと tmux-resurrect）を `.gitconfig` の https→ssh の書き換えを外して https で取るので、submodule は空にならない。登録は、端末で setup.sh を流し直すと続きから行う。
+止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`・外部スキル・Go のツールの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗しても、`.gitconfig` は取得を https のまま行い push だけを ssh にするので、submodule（Alacritty のテーマと tmux-resurrect）や tap の clone は落ちない。登録は、端末で setup.sh を流し直すと続きから行う。
 
 ## setup.sh は次の 14 の手順を上から順に流す
 
@@ -62,7 +62,7 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 1. Homebrew が無ければ入れ、今のシェルで `brew shellenv` を読む。まっさらな Mac には git が無いので、clone より先に入れる（Homebrew のインストーラーが Command Line Tools を入れる）
 2. `~/dotfiles` が無ければ clone し、あれば上の確かめをしてから pull する（`DOTFILES_NO_UPDATE=true` なら pull しない）
 3. プロファイルを決める
-4. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）。`.gitconfig` が https の GitHub を ssh に書き換えるので、鍵を登録する前でも tap を clone できるよう、リンクより先に流す
+4. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）
 5. `link.sh` でシンボリックリンクを張る。リンク先に実体があれば `<リンク先>.bak-YYYYMMDD` に退避してから張る。VSCode の `settings.json`・`keybindings.json` もここで張る。`claude/` の下のスキル・agent・hook・rule は、`link.sh` が glob で集めて `~/.claude` の同じ相対パスへ 1 つずつ張る（スキルはディレクトリごと）ので、足しても `link.sh` の表は直さなくてよい。`~/.claude/skills` などのディレクトリ自体はリンクにしないので、仕事用のものを実体のまま隣に置ける
 6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
 7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
@@ -87,6 +87,7 @@ Homebrew は公式でない tap の formula を、信頼を登録するまで読
 | `~/.claude/settings.company.json` | 仕事用の Claude Code の設定（権限・フック・プラグインなど）。`make claude-settings` が base とマージする | base だけで生成する |
 | `~/.dotfiles-private-words` | 公開してはいけない語のリスト（1 行 1 語）。`make check-private` が読む | `make check-private` が警告して失敗する。ほかには影響しない |
 | `~/.config/spotlight-priority-files` | スキル spotlight-reindex-fix で優先して索引させるファイル（1 行 1 パス） | 優先取り込みを何もしない |
+| `~/.gitconfig.local` | マシン固有の git の設定。仕事の private リポジトリを ssh で取る、org に絞った `insteadOf`（例: `[url "git@github.com:<org>/"] insteadOf = https://github.com/<org>/`）を置く。`.gitconfig` の末尾で `[include]` する | 取得はすべて https、push は ssh になる。https の URL で private リポジトリを取る道具（go の private モジュールなど）は認証で落ちることがある |
 | `~/dotfiles/Brewfile.local` | 公開したくない tap・formula・mas のアプリ（仕事用の mas のアプリもここに置く） | `make brew-bundle-work` が飛ばす |
 | `~/.claude` の下に実体のまま置いた仕事用のスキル・rules・hooks | 仕事用の Claude Code のスキルなど。名前を公開できないので、`link.sh` ではリンクせず、ここにも名前を書かない | 何も読まない。`make doctor` も確かめない |
 
