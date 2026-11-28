@@ -60,8 +60,10 @@ if ! brew_before="$(brew_snapshot)"; then
 fi
 
 echo "===== setup.sh（2 回目）====="
-# exec zsh は stdin を読むので、/dev/null を渡してすぐ終わらせる（端末でないので対話の処理も飛ぶ）
-env -u SKIP_BREW_BUNDLE PATH="$WORK/bin:$PATH" bash "$PROJECT_ROOT/setup.sh" </dev/null 2>&1 | tee "$LOG"
+# exec zsh は stdin を読むので、/dev/null を渡してすぐ終わらせる（端末でないので対話の処理も飛ぶ）。
+# 1 回目（CI・make setup・README のワンライナー）と同じ /bin/bash（3.2）で流す。PATH の bash は 1 回目で入る Homebrew の 5.x になり、
+# 3.2 でだけ落ちる書き方を見逃すため
+env -u SKIP_BREW_BUNDLE PATH="$WORK/bin:$PATH" /bin/bash "$PROJECT_ROOT/setup.sh" </dev/null 2>&1 | tee "$LOG"
 setup_status="${PIPESTATUS[0]}"
 # brew bundle は進み具合の行に色を付けることがあるので、判定の前に外す
 sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" > "$LOG.plain"
