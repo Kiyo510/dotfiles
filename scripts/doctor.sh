@@ -68,14 +68,14 @@ version_ge() {
         exit 0 }'
 }
 if ! command -v alacritty >/dev/null 2>&1; then
-    todo "alacritty が見つからない。brew install --cask alacritty で入れる"
+    todo "alacritty が見つからない。brew install --cask kiyo510/tap/alacritty で入れる（公式の cask は無効化されたので、自分の tap から入れる）"
 else
     # 出力は「alacritty 0.15.1 (xxxxxxx)」
     alacritty_version="$(alacritty --version 2>/dev/null | awk '{ print $2 }')"
     if ! printf '%s' "$alacritty_version" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
         todo "alacritty --version から版を読めなかった（出力: $(alacritty --version 2>&1 | head -1)）。${ALACRITTY_MIN} 以上かを手で確かめる"
     elif ! version_ge "$alacritty_version" "$ALACRITTY_MIN"; then
-        todo "Alacritty が ${alacritty_version} で、${ALACRITTY_MIN} より古い（設定ファイルを読めない）。brew upgrade --cask alacritty で上げる"
+        todo "Alacritty が ${alacritty_version} で、${ALACRITTY_MIN} より古い（設定ファイルを読めない）。brew upgrade --cask kiyo510/tap/alacritty で上げる"
     fi
 fi
 
