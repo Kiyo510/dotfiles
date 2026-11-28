@@ -231,7 +231,7 @@ ensure_ssh_config() {
         key="${line%% *}"
         # Host github.com の塊（次の Host か Match の行まで）に、そのキーがあるか
         if ! awk -v key="$key" '
-            /^[[:space:]]*(Host|Match)[[:space:]]/ { inblock = (tolower($0) ~ /^[[:space:]]*host[[:space:]]+github\.com[[:space:]]*$/); next }
+            tolower($0) ~ /^[[:space:]]*(host|match)[[:space:]]/ { inblock = (tolower($0) ~ /^[[:space:]]*host[[:space:]]+github\.com[[:space:]]*$/); next }
             inblock && tolower($1) == tolower(key) { found = 1 }
             END { exit !found }' "$SSH_CONFIG"; then
             missing+=("$line")
