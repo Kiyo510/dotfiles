@@ -23,7 +23,6 @@ if which rbenv >/dev/null; then eval "$(rbenv init -)"; fi
 # docker
 alias dc='docker compose'
 alias docker-purge='docker stop $(docker ps -q) && docker rmi $(docker images -q) -f'
-alias dumpmonita='docker exec -it scrp_tabelog_monita_db_1 mysqldump -u root  monita_development'
 alias drm='docker system prune'
 export DOCKER_CONTENT_TRUST=0
 
@@ -52,32 +51,6 @@ then
     alias rm='trash-put'
     alias sudo='sudo '
 fi
-
-# zsh
-# function jump_middle() {
-#     CURSOR=$((${#BUFFER} / 2))
-#     zle redisplay
-# }
-# zle -N jump_middle
-# bindkey "^j" jump_middle
-
-# 失敗したコマンドは履歴に保存しない
-#autoload -Uz add-zsh-hook
-
-#remove_last_history_if_not_needed () {
-#  local last_status="$?"
-#  local HISTFILE=~/.zsh_history
-#  if [[ ${last_status} -ne 0 ]]; then
-#    fc -W
-#    ed -s ${HISTFILE} <<EOF >/dev/null
-#d
-#w
-#q
-#EOF
-#    fc -R
-#  fi
-#}
-#add-zsh-hook precmd remove_last_history_if_not_needed
 
 # 履歴ファイルの保存先
 HISTFILE=~/.zsh_history
@@ -168,20 +141,11 @@ command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 # GitHub CLI
 export GIT_EDITOR=vim
 
-# node (mise管理に移行したためnodebrewは無効化。mise activate(L190付近)がnode/pnpmを提供する)
-# export PATH=$HOME/.nodebrew/current/bin:$PATH
-# export NVM_DIR="$HOME/.nvm"
-# [ -s "/usr/local/opt/nvm/nvm.sh" ] && \. "/usr/local/opt/nvm/nvm.sh"  # This loads nvm
-# [ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/usr/local/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
-
 # mattermost
 ulimit -n 8096
 
 # rust
 export PATH=$HOME/.cargo/bin:$PATH
-
-# gcc
-export PATH="/opt/homebrew/opt/avr-gcc@8/bin:$PATH"
 
 # asdf (0.16+ / Go版リライト。asdf.sh は廃止されたため shims を PATH に追加する方式へ変更)
 # go のバージョン管理は asdf に任せる（node/pnpm/python は mise が管理。mise側は disable_tools=["go"]）

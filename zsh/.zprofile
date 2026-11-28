@@ -15,11 +15,9 @@ if [[ "$OSTYPE" == darwin* ]]; then
 fi
 
 #
-# Editors
+# Pager（EDITOR は zsh/config.zsh で code にしている）
 #
 
-export EDITOR='nano'
-export VISUAL='nano'
 export PAGER='less'
 
 #
