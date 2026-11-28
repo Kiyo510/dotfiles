@@ -60,6 +60,14 @@
     "[typescriptreact]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
+    // JSONC（この settings.json など）は組み込みで整える。Prettier も JSONC を扱えるので、決めないと保存のたびにどちらを使うか聞かれる
+    "[jsonc]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    // HTML は組み込みと Prettier の両方が扱えるので、TypeScript と同じ Prettier に決める
+    "[html]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
     "go.toolsManagement.autoUpdate": true,
     "editor.accessibilitySupport": "on",
      "vim.insertModeKeyBindings": [
@@ -91,7 +99,9 @@
         "scminput": false
     },
     "github.copilot.advanced": {},
-    "audioCues.volume": 0,
+    "github.copilot.nextEditSuggestions.enabled": true, // 直前の編集から次に直す場所を提案させる（既定は false）
+    // 旧名の audioCues.volume は、VSCode が起動時にこの名前へ書き換える（リンク先の dotfiles に未コミットの変更が出る）
+    "accessibility.signalOptions.volume": 0,
     "editor.guides.bracketPairs": true,
     "git.openRepositoryInParentFolders": "never"
 }
