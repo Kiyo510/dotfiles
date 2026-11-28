@@ -322,8 +322,10 @@ add_skills() {
         echo "$repo の外部スキルは入っているので飛ばします"
         return 0
     fi
-    # 1 つのリポジトリで失敗しても、残りのリポジトリと後の設定は進める
-    if ! mise exec -- npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"; then
+    # 1 つのリポジトリで失敗しても、残りのリポジトリと後の設定は進める。
+    # skills は中で git clone する。.gitconfig の insteadOf（https → ssh）を効かせず https で取る（どちらも公開リポジトリで、
+    # 鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと SKILLS_GIT_AUTH_FAILED で落ちる）
+    if ! GIT_CONFIG_GLOBAL=/dev/null mise exec -- npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"; then
         echo "$repo の外部スキルを入れられませんでした。止めずに進めます（setup.sh を流し直すと、足りないものだけを入れ直す）" >&2
     fi
 }
