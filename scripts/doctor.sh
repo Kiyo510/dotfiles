@@ -25,13 +25,16 @@ if ! ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeo
     todo "SSH 鍵が GitHub に登録されていない（ssh -T git@github.com が通らない）。setup.sh を端末で流し直す"
 fi
 
-# Alfred の Sync folder が Google Drive（~/Library/CloudStorage/GoogleDrive-*）を向いているか
+# Alfred の Sync folder が Google Drive（~/Library/CloudStorage/GoogleDrive-*）を向いているか。
+# alfred-sync-folder が local（Powerpack が無く同期しない Mac）なら確かめない
 alfred_current=""
-if [ -f "$ALFRED_PREFS" ]; then
+if [ "$(cat "$HOME/.config/dotfiles/alfred-sync-folder" 2>/dev/null)" = local ]; then
+    alfred_current=local
+elif [ -f "$ALFRED_PREFS" ]; then
     alfred_current="$(plutil -extract current raw -o - "$ALFRED_PREFS" 2>/dev/null || true)"
 fi
 case "$alfred_current" in
-    "$HOME/Library/CloudStorage/GoogleDrive-"*) ;;
+    "$HOME/Library/CloudStorage/GoogleDrive-"* | local) ;;
     "") todo "Alfred の Sync folder が決まっていない。Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Google Drive の Alfred.alfredpreferences を指定する" ;;
     *) todo "Alfred の Sync folder が Google Drive でない（今は ${alfred_current}）。Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Google Drive の Alfred.alfredpreferences を指定する" ;;
 esac

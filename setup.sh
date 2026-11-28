@@ -66,6 +66,7 @@ stop_for_alfred() {
         echo "写しを $backup に取りました。" >&2
     fi
     echo "Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を Google Drive に移してから、もう一度流してください。" >&2
+    echo "Powerpack が無く Sync folder を変えられないときは、README の「止まる場面」の表にある手順で標準の場所へ写してから流してください。" >&2
     exit 1
 }
 
@@ -377,11 +378,13 @@ cd "$PROJECT_ROOT"
 # prefs.json の current に持つので、そこを Google Drive の Alfred.alfredpreferences に向ける。
 # パスは ~/.config/dotfiles/alfred-sync-folder に覚え、無ければ ~/Library/CloudStorage/*/ の下を探す。
 # 探すのは 4 階層まで（GoogleDrive-<アカウント>/My Drive/<フォルダ>/Alfred.alfredpreferences が 3 階層目）。Drive 全体を辿ると遅いため
+# Sync folder は Powerpack が無いと変えられない。そういう Mac ではファイルに local と書き、同期せず標準の場所で使う
 ALFRED_SYNC_FILE="$HOME/.config/dotfiles/alfred-sync-folder"
 ALFRED_BUNDLE_ID="com.runningwithcrayons.Alfred"
 
 alfred_sync_guide() {
     echo "Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Google Drive の Alfred.alfredpreferences を Sync folder に指定してください。$1" >&2
+    echo "Powerpack が無く同期しないなら、echo local > $ALFRED_SYNC_FILE で次からこの案内を出さなくなります。" >&2
 }
 
 # 使う Sync folder を ALFRED_SYNC に入れる。決まらなければ 1 を返す
@@ -453,6 +456,10 @@ setup_alfred_sync() {
     # ~/dotfiles/alfred を指したままなら、自動では移さない（決定 11。pull の前の確かめと同じ判定）
     if alfred_uses_dotfiles; then
         alfred_sync_guide "（今は $PROJECT_ROOT/alfred を指しているので、自動では向け直しません）"
+        return 0
+    fi
+    if [ -f "$ALFRED_SYNC_FILE" ] && [ "$(cat "$ALFRED_SYNC_FILE")" = local ]; then
+        echo "Alfred は同期せずに使います（$ALFRED_SYNC_FILE が local）"
         return 0
     fi
     find_alfred_sync_folder || return 0
