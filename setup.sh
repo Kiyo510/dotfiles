@@ -348,8 +348,10 @@ fi
 # asdf plugin add は入っていれば何もせず、asdf install も入っている版を入れ直さない。
 # asdf install は今いるディレクトリから上へ .tool-versions を探すので、~ で流す。
 # sync.sh は source すると $0 が setup.sh になり go_tool.txt を見失うので、別のプロセスで流す
+# asdf plugin add はプラグインの一覧とプラグインを git clone する。.gitconfig の insteadOf（https → ssh）を効かせず
+# https で取る（鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと Permission denied (publickey) で落ちる）
 if command -v asdf >/dev/null 2>&1; then
-    if asdf plugin add golang && (cd "$HOME" && asdf install); then
+    if GIT_CONFIG_GLOBAL=/dev/null asdf plugin add golang && (cd "$HOME" && asdf install); then
         if ! bash "$PROJECT_ROOT/asdf/go/sync.sh"; then
             echo "asdf/go/sync.sh が失敗しました。止めずに進めます（bash $PROJECT_ROOT/asdf/go/sync.sh で流し直す）" >&2
         fi
