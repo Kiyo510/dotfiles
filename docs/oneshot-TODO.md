@@ -2,7 +2,7 @@
 
 新しい Mac の初回導入と、既存 PC で最新を取り込む作業を、同じ setup.sh 1 本で済ませる。何度流しても安全な作り（変える必要が無ければ何もしない）にし、どうしても手作業が残るものは最後に一覧で知らせる。2026-11-26 に `/grill-me` でユーザーと決めた。前の作業（`docs/sync-TODO.md` の Step 1〜8）が終わった状態から始める。
 
-## 決定事項
+## 決定事項: 導入も更新も同じ setup.sh 1 本で済ませる
 
 | # | 決めたこと |
 |---|---|
@@ -40,7 +40,7 @@ setup.sh の流れ（目標）:
 12. macOS の設定、z
 13. `make doctor`
 
-## 確かめ方の共通の約束
+## どの段階も一時 HOME とスタブで 2 回流して確かめる
 
 - 実際の Mac の設定を書き換えないよう、一時 HOME とスタブ（`defaults`・`killall`・`npx`・`code`・`asdf`・`gh`・`ssh-keygen` など）で試す。`docs/sync-TODO.md` の Step 8 で使った方法（コマンドと出力をスクラッチパッドの `evidence/` に残す）に従う
 - 各段階で「2 回続けて流し、2 回目に変化が出ない」ことを、その段階で足した処理について確かめる
@@ -156,7 +156,7 @@ setup.sh の流れ（目標）:
 
 - 試験は Step 5 の run.sh を縮めて流用し、一時 HOME で `ssh`（状態ファイルがあれば「successfully authenticated」と終了コード 1）・`ssh-keygen`（標準入力からパスフレーズを 1 行読む）・`ssh-add`・`gh`（未ログイン／権限なし／ログイン済み、login を途中でやめる、`ssh-key add` で登録済みにする）・`git`（`GIT_CONFIG_GLOBAL` の値を記録）をスタブにし、場面ごとに setup.sh を 2 回流した。端末ありは `script -q /dev/null`。完了条件の 4 通りに加えて、ログイン済みで `admin:public_key` が無い場面（refresh を通る）も試した。`~/.ssh/config` は、別の Host の塊がある既存の config に足りない 2 行だけが足され、どの場面でも 2 回目に重複しなかった
 - `GIT_CONFIG_GLOBAL=/dev/null` で https→ssh の書き換えが外れることは、本物の git 2.56.0 で、このリポジトリの `.gitconfig` を読む一時 HOME から submodule を取って確かめた（`GIT_SSH_COMMAND=false` でも取れ、付けない対照は ssh に行って失敗した）
-- 【未検証】本物の `ssh-keygen` のパスフレーズの対話（/dev/tty から 2 回読む）、本物の `gh auth status` の出力に `admin:public_key` が出るか、`gh ssh-key add` の直後に `ssh -T` が通るか。ユーザーの手元で次に setup.sh を流すときに確かめる。この Mac は既に SSH が通るので、鍵の処理は飛ばされるはず
+- 【未検証】本物の `ssh-keygen` のパスフレーズの対話（/dev/tty から 2 回読む）、本物の `gh auth status` の出力に `admin:public_key` が出るか、`gh ssh-key add` の直後に `ssh -T` が通るか。ユーザーの手元で次に setup.sh を流すときに確かめる。【推論: この Mac は ssh -T が通る】鍵の処理は飛ばされる
 - 仕様に無いが入れたもの: `ssh -T` に `BatchMode=yes`・`StrictHostKeyChecking=accept-new`・`ConnectTimeout=10` を付けた。accept-new なので、端末でないとき（CI）も `~/.ssh/known_hosts` に github.com が書かれうる。Step 9 の「2 回目に変化が無い」の判定を作るときに意識する。`gh auth login` には `-h github.com -p ssh --skip-ssh-key` を付けた（`-p ssh` は gh の git_protocol を ssh にする。`--skip-ssh-key` は gh 自身の鍵のアップロードの問いを飛ばす）。`gh ssh-key add` の題名は `hostname -s`。submodule の取得が失敗しても標準エラーに出して進む
 - 未登録のまま流し直すと、`ssh-add` と gh の login はもう一度呼ばれる（続きからやり直すため）。鍵が既にあれば作り直さない。ユーザーが ssh-keygen で空のパスフレーズを入れると、パスフレーズ無しの鍵になる（拒んではいない）
 - 決定 6 の「最後に『未登録』と知らせる」は、今は失敗したその場で標準エラーに出すだけ。最後にまとめて出すのは Step 8 の `make doctor`
@@ -215,7 +215,7 @@ setup.sh の流れ（目標）:
 - `make doctor` の結果はログに出すだけで、CI の合否には使わない
 - ローカルでは一時 HOME とスタブで、2 回流す手順を同じ判定で試した。GitHub Actions での実行は push のあとに確かめる（push はユーザーの指示を待つ）
 
-**進み具合**: 完了（26bc6e1・f91ac0d・255f238・6373530・81f7c58）。GitHub Actions での実行は【未検証】（push 待ち）
+**進み具合**: 完了（26bc6e1・f91ac0d・255f238・6373530・81f7c58）。GitHub Actions での実行も 2026-11-28 に確かめた（run 46110135013 で 2 回目の判定がすべて OK）
 
 申し送り:
 
@@ -224,8 +224,8 @@ setup.sh の流れ（目標）:
 - 試験は Step 3〜8 の run.sh の作りで、一時 HOME とスタブを使って流した。場面は、通る ok・cache-hit と、落ちる ng-link・ng-killall・ng-brew・ng-git・ng-brewlist・ng-vscode-old・ng-vscode-dump・ng-cache-nounset、それに絞る前の判定で ok が誤って落ちる old-judge-ok。どれも想定どおりだった。`code` のスタブは今の VSCode に合わせ、小文字の一覧・拡張パックの依存・入れられない拡張（exit 1）・「Installing extensions...」を出す
 - 試験で実機の Homebrew に触れた（2026-11-26 21:17）。brew のスタブを消した場面で、setup.sh の `load_brew` が `/opt/homebrew/bin/brew` を直に見つけ、本物の brew bundle が流れた。npm のグローバル 2 件と dagger の tap の rebase は、ユーザーの指示で戻した。tap の更新と `/opt/homebrew/opt/terraform` のリンク（向き先は前からある Cellar の版）は残っている。formula・cask の新規インストールは 0 件だった。今後の試験では brew のスタブを消さない（`load_brew` が PATH の外を探すため）
 - 仕様に無いが入れたもの（ユーザーが選んだ）: vscode/sync.sh は拡張を入れられなくても止めない。一覧の書き戻しは `make sync-vscode`（`--dump`）のときだけにした。Step 3 の申し送りの「VSCode の退避ファイルが 0 件」とは別に、setup.sh から毎回書き戻すと `vscode/extensions` が流すたびに変わり、2 回目の setup.sh が「未コミットの変更」で止まっていたため。`vscode/extensions` は、この Mac の今の一覧（小文字。bung87.rails・GitHub.copilot が消え、5 件増えた）に入れ替えた。bung87.rails はこの Mac の VSCode からも外した
-- 仕様に無いが入れたもの（実装者が決めた。ユーザーの確認待ち）: CI はキャッシュが当たっても `SKIP_BREW_BUNDLE` を立てない。tap と npm はキャッシュに入らないので、1 回目を飛ばすと 2 回目に初めて入り、判定が外れるため。キャッシュ（Cellar・Caskroom）は残したので、入れ直す時間は減るはず（【未検証】）。`id: cache-setup` はもう参照されていない
-- 【未検証】本物の runner で 2 回目が通るか。本物の mise・asdf・Go・code が `~/dotfiles` に書かないか、キャッシュから戻した Cellar で brew bundle が Installing を出さないか、を push のあとに Actions のログで確かめる。actionlint は入っていないので流していない（ruby で YAML を読めることだけ確かめた）
+- 仕様に無いが入れたもの（実装者が決めた。ユーザーの確認待ち）: CI はキャッシュが当たっても `SKIP_BREW_BUNDLE` を立てない。tap と npm はキャッシュに入らないので、1 回目を飛ばすと 2 回目に初めて入り、判定が外れるため。キャッシュ（Cellar・Caskroom）は 2026-11-27 にやめた（7f4abb8）。キャッシュは /opt/homebrew/bin のリンクを戻さないので、当たると node などのコマンドが無く npm の行が落ちていたため
+- 【未検証】本物の runner で 2 回目が通るか。→ 2026-11-28 に確認済み。本物の runner で 2 回目の判定がすべて OK になった（run 46110135013 など）。actionlint は入っていないので流していない（ruby で YAML を読めることだけ確かめた）
 
 ## Step 10: README を「コマンド一発」の手順に書き直す
 
@@ -245,5 +245,5 @@ setup.sh の流れ（目標）:
 - 止まる場面は完了条件の 3 つに、setup.sh が実際に止まる「Homebrew を入れたのに brew が見つからない」「DOTFILES_PROFILE が不正」を足して 5 つにした。止まらずに進むもの（VSCode の拡張が入らない等）も同じ節に書いた
 - 鍵のパスフレーズの行には「本物の鍵の作成と登録は、まだ手元で通していない」と注記した（Step 9 の【未検証】と同じ）
 - 仕事用のローカルファイルの表に「`~/.claude` の下に実体のまま置いた仕事用のスキル・rules・hooks」の行を足し、置いたあとに `make claude-settings` を流し直すと書いた
-- 「setup.sh がすること」（14 手順）と「CI は setup.sh を 2 回流す」の節を足した。CI の結果は Step 9 と同じく push 待ちで【未検証】
+- 「setup.sh がすること」（14 手順）と「CI は setup.sh を 2 回流す」の節を足した。CI の結果は 2026-11-28 に確かめた（Step 9 の進み具合）
 - Step 9 の「CI はキャッシュが当たっても SKIP_BREW_BUNDLE を立てない」は、まだユーザーの確認待ち

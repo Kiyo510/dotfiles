@@ -39,7 +39,7 @@ jobs:
           "$HOME/dotfiles/setup.sh" </dev/null
 
       # 2 回目を流し、link.sh が変更 0 件・brew の新規インストール 0 件・killall が走らない・git status が空、のどれかが外れれば失敗にする。
-      # キャッシュが当たっても 2 回目は brew bundle を流す（SKIP_BREW_BUNDLE を外す）。make doctor の結果はログに出すだけ
+      # 2 回目も brew bundle を必ず流す（check-second-run.sh が SKIP_BREW_BUNDLE を外す）。make doctor の結果はログに出すだけ
       - name: Run setup.sh again and check that nothing changes
         run: |
           "$HOME/dotfiles/scripts/check-second-run.sh"
