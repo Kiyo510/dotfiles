@@ -45,6 +45,7 @@ if [ "$profile" = work ]; then
         "$PROJECT_ROOT/zsh/local.zsh" \
         "$HOME/.claude/CLAUDE.company.md" \
         "$HOME/.claude/settings.company.json" \
+        "$HOME/.gitconfig.local" \
         "$HOME/.dotfiles-private-words" \
         "$HOME/.config/spotlight-priority-files" \
         "$PROJECT_ROOT/Brewfile.local"; do

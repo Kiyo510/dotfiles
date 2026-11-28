@@ -43,5 +43,9 @@
 	ff = only
 [fetch]
 	prune = true
-[url "ssh://git@github.com"]
-	insteadOf = https://github.com
+# 取得は https のまま、push だけ ssh にする。鍵を GitHub に登録する前（新しい Mac・CI）でも、公開リポジトリの clone が通る
+[url "git@github.com:"]
+	pushInsteadOf = https://github.com/
+# マシン固有の設定（仕事の private リポジトリを ssh で取る insteadOf など）。git 管理外で、無ければ読み飛ばされる
+[include]
+	path = ~/.gitconfig.local

@@ -42,8 +42,8 @@ jobs:
 
       # 2 回目を流し、link.sh が変更 0 件・brew の新規インストール 0 件・killall が走らない・git status が空、のどれかが外れれば失敗にする。
       # 2 回目も brew bundle を必ず流す（check-second-run.sh が SKIP_BREW_BUNDLE を外す）。make doctor の結果はログに出すだけ
-      # master への push では、2 回目は既存の PC と同じく更新（git fetch と rebase）を通す。1 回目でリンクした .gitconfig が
-      # https の GitHub を ssh に書き換えるので、鍵の無い runner で取得が ssh に行けば落ちる（それを見逃さないため）。
+      # master への push では、2 回目は既存の PC と同じく更新（git fetch と rebase）を通す。1 回目でリンクした .gitconfig のもとで、
+      # 鍵の無い runner でも取得が https のまま通るかを確かめるため（取得が ssh に書き換わる設定が戻れば、ここで落ちる）。
       # pull request は checkout が master 以外（マージ用の ref）になり setup.sh が pull しないので、更新は飛ばす。
       # 流している間に master が先へ進むと 2 回目にその差分が入り、判定が外れることがある（そのときは流し直す）
       - name: Run setup.sh again and check that nothing changes
