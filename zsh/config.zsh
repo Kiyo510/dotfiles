@@ -115,9 +115,12 @@ setopt AUTO_PARAM_KEYS
 
 # dotfiles の setup.sh を、どのディレクトリからでも流す（make setup と同じもの）。
 # 引数はそのまま渡し、DOTFILES_PROFILE などの環境変数は付けて打てば子に引き継がれる。
-# 実行ビットに頼らないよう bash で起こす。パスは setup.sh の PROJECT_ROOT と同じ ~/dotfiles に合わせる
+# 実行ビットに頼らないよう、make setup・README のワンライナー・CI と同じ /bin/bash（3.2）で起こす。
+# パスは setup.sh の PROJECT_ROOT と同じ ~/dotfiles に合わせる。
+# setup.sh の最後の exec zsh は DOTFILES_NO_EXEC_ZSH=1 で止める（打つたびに zsh が 1 段ずつ積み重なり、カレントも移るため）
 function dotfiles-sync() {
-    bash "$HOME/dotfiles/setup.sh" "$@"
+    DOTFILES_NO_EXEC_ZSH=1 /bin/bash "$HOME/dotfiles/setup.sh" "$@" &&
+        echo "設定を読み直すには exec zsh を打ってください"
 }
 
 # manual
