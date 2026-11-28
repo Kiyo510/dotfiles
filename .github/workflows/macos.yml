@@ -23,9 +23,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Upgrade zsh
-        run: brew install zsh
-
       # brew のキャッシュ（Cellar・Caskroom）は使わない。キャッシュは /opt/homebrew/bin のリンクを戻さないので、
       # 当たると brew bundle が入れ済みと見なしたもの（node など）のコマンドが無く、npm の行が落ちていた。
       # 毎回まっさらな Mac と同じ状態から流す
