@@ -73,7 +73,23 @@
   "enabledPlugins": {
     "postman@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
-    "php-lsp@claude-plugins-official": true
+    "php-lsp@claude-plugins-official": true,
+    "mattpocock-skills@mattpocock": true,
+    "natural-japanese@natural-japanese": true
+  },
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills"
+      }
+    },
+    "natural-japanese": {
+      "source": {
+        "source": "github",
+        "repo": "coji/natural-japanese"
+      }
+    }
   },
   "alwaysThinkingEnabled": true,
   "skipWorkflowUsageWarning": true,
