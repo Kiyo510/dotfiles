@@ -1,0 +1,163 @@
+# dotfiles を「インストーラ 1 本・パッケージ一覧 1 つ・リンク表 1 つ」に絞る
+
+今の型（Brewfile＋mise＋自前のリンク表＋setup.sh）は残し、複雑さの原因を外して setup.sh を 513 行（2026-11-28 時点）から 250 行前後に減らす。chezmoi・nix-darwin には乗り換えない。2026-11-28 の調査（公開されている dotfiles、chezmoi と mise の公式ドキュメント、比較記事）で決めた。
+
+## 決定事項: 道具は替えず、複雑さの原因を 3 つ外す
+
+| # | 決めたこと | 理由 |
+|---|---|---|
+| 1 | chezmoi・nix-darwin・stow には乗り換えない | chezmoi は既定がコピーで、Claude Code が `~/.claude/skills` をその場で直す今の運用と合わない。nix-darwin は 2 台には重い。乗り換えても下の 3 つの原因は消えない |
+| 2 | `.gitconfig` の https→ssh の一括書き換え（`insteadOf`）を `pushInsteadOf` に替える | `GIT_CONFIG_GLOBAL=/dev/null` の回避（setup.sh 8 か所・`.zshrc` 1 か所）と、brew bundle と link の順序の縛り、submodule の分岐がこれから来ている |
+| 3 | asdf をやめ、go と Go のツールを mise に移す | mise は `core:go` と go バックエンド（`"go:<モジュール>" = "<版>"`）を持つ。管理する道具が 1 つ減る |
+| 4 | Alfred の自動設定と移行ガードは、個人 PC の移行が済んでから消す | 移行ガードは 2 台とも移行すれば使われない。自動の向け直しは 1 台 1 回の GUI 操作の代わりでしかない |
+| 5 | `mise bootstrap`／`mise dotfiles` には今は移らず、2027 年半ばに一時 HOME で試す | 正式版になって間もない（2026-07。第三者のブログのみ）。cask・mas の状態を mise が独自に持つ、置き換えたファイルを退避しない、などの不安が残る |
+| 6 | push は全段階が終わってから、ユーザーの指示で行う。push の前に `make check-private` を 0 件で通す | CLAUDE.md の Git 運用と、前の作業（`docs/sync-TODO.md`）の決定に合わせる |
+
+各段階で README の該当箇所も同じコミットで直す（setup.sh の手順・止まる場面・ローカルファイルの表）。
+
+## Step 1: 使われていない設定を消す
+
+振る舞いを変えない片付けだけを行う。rbenv（`zsh/config.zsh:20-21`）は `~/.rbenv` が残っていて使っているか分からないので、この段階では触らない。
+
+消すもの:
+
+- `test_password.txt`（空のファイル）
+- `zsh/config.zsh:26` の `dumpmonita` と、`zsh/.manurc` の `dumpmonita`・heroku・ichirou の行（12・21〜23 行目）
+- `zsh/.zprofile:21-22` の `EDITOR='nano'`・`VISUAL='nano'`（`zsh/config.zsh:165` で `code` に上書きしている）
+- `zsh/config.zsh:184` の avr-gcc@8 の PATH
+- `.zshrc:15` の `fpath+=${ZDOTDIR:-~}/.zsh_functions`（そのディレクトリが無い）
+- `compinit` の 2 回目（`zsh/config.zsh:192-193`）。Docker の補完の `fpath=(~/.docker/completions $fpath)` は、1 回目の `compinit`（141 行目）より前に移す
+- `setup.sh:495` の `# source "$PROJECT_ROOT/vim/skk.sh"`、`Makefile:70-72` のコメントアウトした shellcheck、`zsh/config.zsh` の中でコメントアウトしたままのブロック（nvm・nodebrew・peco の履歴検索・jump_middle・失敗したコマンドを履歴から消す処理）
+
+**完了条件**
+
+- 上の行がすべて無い（`grep -nE 'dumpmonita|avr-gcc|zsh_functions|skk.sh|nano' zsh/ .zshrc setup.sh Makefile -r` が 0 件）
+- `grep -c compinit zsh/config.zsh` で `compinit` を呼ぶ行が 1 つだけ
+- `zsh -i -c 'echo ok'` がエラー無しで `ok` を出し、`zsh -i -c 'echo $EDITOR'` が `code`
+- `make deploy-dry-run` が「変更 0 件」
+- CI（`.github/workflows/macos.yml`）が通る
+
+**進み具合**: 未着手
+
+## Step 2: link.sh の Claude Code のファイルを glob で回す
+
+スキル・agent・hook を足すたびに `link.sh` の `LINKS` を直さずに済むようにする。`claude/skills/*`・`claude/agents/*`・`claude/hooks/*`・`claude/rules/*` は、ディレクトリの中身を glob で集めて `$HOME/.claude/<同じ相対パス>` へ 1 つずつ張る（スキルはディレクトリごと、ほかはファイルごと）。`claude/CLAUDE.md` と `claude/statusline-command.sh` は今のまま表に書く。仕事用のファイルは `~/.claude` に実体のまま置く方針を変えないため、`~/.claude/skills` などのディレクトリ自体はリンクにしない。
+
+**完了条件**
+
+- `link.sh` の `LINKS` に `claude/skills/`・`claude/agents/`・`claude/hooks/`・`claude/rules/` で始まる行が無い
+- 今の環境で `make deploy-dry-run` が「変更 0 件」（張る先が今と同じ）
+- 一時ディレクトリに `claude/skills/dummy/SKILL.md` を足して `./link.sh --dry-run` を流すと、`~/.claude/skills/dummy` へのリンクが表示される（確かめたら消す）
+- CI が通る
+
+**進み具合**: 未着手
+
+## Step 3: https→ssh の一括書き換えをやめ、push だけ ssh にする
+
+`.gitconfig` 末尾の `[url "ssh://git@github.com"] insteadOf = https://github.com` を `[url "git@github.com:"] pushInsteadOf = https://github.com/` に替え、末尾に `[include] path = ~/.gitconfig.local` を足す。取得は https、push は ssh になる。仕事の private リポジトリを ssh で取る設定（社名の org に絞った `insteadOf`）は、git 管理外の `~/.gitconfig.local` に置く。
+
+そのうえで回避を外す。
+
+- `setup.sh` の `GIT_CONFIG_GLOBAL=/dev/null`（8 か所）と `.zshrc:4` の 1 か所
+- submodule を ssh か https で取り分ける分岐（`setup.sh:299-310`）。`git submodule update --init` 1 本にする
+- brew bundle を link.sh より前に流す理由のコメント（`setup.sh:171-173`）。順序はそのままでよい
+- README の「仕事固有の設定」の表に `~/.gitconfig.local` を足し、`scripts/doctor.sh` の work のときに確かめるファイルにも足す
+
+注意: `~/dotfiles` の origin は `ssh://git@github.com/Kiyo510/dotfiles.git` なので、この段階の影響を受けない。https で clone した仕事のリポジトリは、`~/.gitconfig.local` を置くまで取得が https になり、認証で落ちることがある【未検証】。
+
+**完了条件**
+
+- `grep -rn GIT_CONFIG_GLOBAL setup.sh .zshrc` が 0 件
+- `git config --get-regexp '^url\.'` が `pushInsteadOf` の 1 行だけ（`~/.gitconfig.local` の分を除く）
+- 仕事用 PC で `~/.gitconfig.local` を置いたあと、仕事の private リポジトリで `git fetch` が通る（ユーザーが手で確かめる）
+- master への push で流れる CI（2 回目に更新を通す）が通る。PR の CI だけでは更新を通らないので、push の後に確かめる
+
+**進み具合**: 未着手
+
+## Step 4: asdf をやめ、go と Go のツールを mise に移す
+
+`config/mise/config.toml` の `[tools]` に `go = "1.26.11"` と、`asdf/go/go_tool.txt` の 4 つを `"go:<モジュール>" = "<版>"` で足し、`disable_tools = ["go"]` を消す。`[env]` に `GOTOOLCHAIN = "local"` を置き、mise が選んだ go を使わせる（mise 公式の Go のページの推奨）。
+
+消すもの:
+
+- `asdf/` の 3 ファイルと、`link.sh` の `asdf/.tool-versions` の行。`~/.tool-versions` のリンクも消す（mise は `~/.tool-versions` も読むため、残すと二重に効く）
+- `setup.sh:354-370` の asdf の処理
+- `zsh/config.zsh:186-188`（asdf の shims）と `196-198`（`asdf where golang`）
+- `Brewfile` の `brew "asdf"`
+- `git/ignore` 末尾の `.tool-versions` は、プロジェクトの `.tool-versions` を無視するためのものなので残す
+
+Go のツールの版を `latest` にするか固定するかは、この段階で決める。固定すれば `scripts/check-second-run.sh:14` で判定から外している「Go のツールは毎回流す」を外せる。`latest` のとき mise が毎回取りに行くかは確かめていない【未検証】。
+
+**完了条件**
+
+- `grep -rln asdf --exclude-dir=.git --exclude-dir=docs .` が `git/ignore` 以外に何も出さない（README の手順からも消えている）
+- 新しいシェルで `which go` が mise のパス、`go version` が 1.26.11、`which air dlv reviewdog vegeta` がすべて見つかる
+- CI が通る。版を固定したなら、`check-second-run.sh` の Go のツールの除外も外して通る
+
+**進み具合**: 未着手
+
+## Step 5: SSH 鍵の作成と登録を gh に任せる
+
+`gh auth login -p ssh` は、鍵が無ければ作成とアップロードを提案する（`gh auth login --help`）。今の `setup.sh` は `--skip-ssh-key` を付けたうえで、同じことを自前で行っている（`setup.sh:255-280`）。`ssh-keygen` と `gh ssh-key add` の部分（`register_ssh_key` と `setup_github_ssh` の大半）を、`gh auth login -h github.com --web -p ssh` 1 本に置き換える。
+
+`~/.ssh/config` の `UseKeychain`・`AddKeysToAgent` を書き足す処理（`ensure_ssh_config`）と `ssh-add --apple-use-keychain` は、gh がしないので残す。gh が作る鍵のファイル名・パスフレーズの聞き方・ログイン済みで鍵が無いときの挙動は確かめていない【未検証】ので、先に一時 HOME で `gh auth login` を流して確かめてから書き換える。
+
+**完了条件**
+
+- `setup.sh` に `ssh-keygen` と `gh ssh-key add` が無い
+- 一時 HOME（鍵なし・gh 未ログイン）で setup.sh の SSH の部分を流すと、`~/.ssh/id_ed25519` ができ、`ssh -T git@github.com` が通る（ユーザーが端末で確かめる。確かめたあと、GitHub に登録した試験用の鍵を消す）
+- 端末でないとき（CI）は今と同じく飛ばし、CI が通る
+
+**進み具合**: 未着手
+
+## Step 6: Alfred の自動設定と移行ガードを消す（個人 PC の移行が済んでから）
+
+着手の条件: 個人 PC で Alfred の Sync folder が Google Drive を向いている（個人 PC で `make doctor` に Alfred の行が出ない）。`docs/sync-TODO.md` の時点では、個人 PC の状態は未確認。
+
+消すもの:
+
+- `setup.sh:42-71`（`alfred_uses_dotfiles`・`stop_for_alfred`）、`79-81`（pull の前の確かめ）、`377-481`（Sync folder を探して `prefs.json` を書き換える処理）
+- README の「止まる場面」の表の Alfred の行と、手順 12
+
+残すもの: `scripts/doctor.sh` の Alfred の確かめ（案内だけを出す）と、`.gitignore` の `alfred/`（古い作業ツリーに残ったフォルダを commit しないため）。
+
+**完了条件**
+
+- `grep -ci alfred setup.sh` が 0
+- `make doctor` が、Sync folder が Google Drive 以外のときに案内を出す（`alfred-sync-folder` を一時的に別のパスにして確かめ、戻す）
+- CI が通る
+
+**進み具合**: 未着手（個人 PC の移行待ち）
+
+## Step 7: 完了済みの設計ログと、README の移行期の記述を消す
+
+Step 6 を待たずに進めてよい。
+
+- `docs/sync-TODO.md`・`docs/oneshot-TODO.md` を消す（git の履歴に残る）
+- README から、2026-11-26 より前の setup.sh で入れた PC 向けの注意（「`dotfiles-sync` が無い PC は……」の段落）を消す。仕事用 PC と個人 PC の両方で `dotfiles-sync` が使えることを、先にユーザーが確かめる
+- setup.sh などのコメントのうち「以前は〜」の経緯だけを書いた行を消す。なぜその書き方をしているかの説明は残す
+
+**完了条件**
+
+- `docs/` に `rearch-TODO.md` 以外が無い
+- `grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` に残った行が、どれも今の書き方の理由を説明している
+- `make check-private` が 0 件
+
+**進み具合**: 未着手
+
+## Step 8: mise bootstrap を一時 HOME で試し、移るかを決める（2027 年半ば以降）
+
+コミットを伴わない調査の段階。Step 1〜7 を済ませた状態の Brewfile・`link.sh` の表・`macos/defaults.sh`・mise の設定を、`[bootstrap.packages]`・`[dotfiles]`（`~/.claude` は `symlink-each`）・`[bootstrap.settings.macos.*]`・`MISE_ENV=work` の `config.work.toml` に写し、一時 HOME で `mise bootstrap --dry-run` と `mise bootstrap` を流す。
+
+確かめること:
+
+- Homebrew で入れ済みの cask・mas を入れ直そうとしないか（第三者のブログで指摘あり）
+- 既存のファイルとぶつかったときに、退避せずに置き換えないか
+- 2 回目に何も変わらないか（`mise bootstrap plan --detailed-exitcode` が 0）
+- macOS の defaults の書式が `[bootstrap.settings.macos.*]` のままか（旧書式は 2028.5.0 で読まれなくなる予定）
+
+**完了条件**
+
+- 上の 4 点の結果と、「移る／移らない／いつ見直すか」をこのファイルに書いた
+
+**進み具合**: 未着手（2027 年半ばまで待つ）
