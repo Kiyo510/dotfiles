@@ -172,7 +172,10 @@ if [ "${SKIP_BREW_BUNDLE:-}" != "true" ]; then
     fi
 fi
 
-source "$PROJECT_ROOT/link.sh"
+# link.sh は source でなく別のプロセスで流す。source すると link.sh が $0 から自分の場所を求めるので、README のワンライナー
+# （/bin/bash -c "$(curl ...)"）では $0 が /bin/bash になり、DOTFILES が /bin になってリンクを 1 つも張らない。
+# setup.sh に渡した引数（--dry-run など）も link.sh にだけ効いてしまう
+/bin/bash "$PROJECT_ROOT/link.sh"
 
 # Claude Code の ~/.claude/settings.json は、無いとき（新しい Mac）だけ生成する。
 # 既にあれば /config などで画面から変えた設定を消さないよう、差分を見せるだけにする
