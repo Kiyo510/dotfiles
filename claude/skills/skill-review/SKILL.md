@@ -1,13 +1,13 @@
 ---
 name: skill-review
-description: Audit an existing Claude Code skill for conformance to the official SKILL.md best practices (frontmatter, 500-line body, progressive disclosure, naming, description quality, no time-sensitive info) and for the soundness of its instructions, then propose fixes and apply the approved ones. Checks the skill against the current official skills docs fetched live as the rubric, plus any plugin manifest via `claude plugin validate`. Use when the user wants to review, audit, lint, or improve a skill they wrote, asks whether a skill follows best practices, or right after creating or editing a skill. Not for writing a new skill from scratch (use write-a-skill) and not for reviewing product code diffs (use code-review).
+description: Audit an existing Claude Code skill for conformance to the official SKILL.md best practices (frontmatter, 500-line body, progressive disclosure, naming, description quality, no time-sensitive info) and for the soundness of its instructions, then propose fixes and apply the approved ones. Checks the skill against the current official skills docs fetched live as the rubric, plus any plugin manifest via `claude plugin validate`. Use when the user wants to review, audit, lint, or improve a skill they wrote, asks whether a skill follows best practices, or right after creating or editing a skill. Not for writing a new skill from scratch (use skill-creator) and not for reviewing product code diffs (use code-review).
 argument-hint: "[skill-name-or-path]"
 allowed-tools: Read Grep Glob Edit Write WebFetch Bash(claude plugin validate:*)
 ---
 
 # skill-review
 
-既存スキルを公式ベストプラクティスに照らして監査し、修正提案 → 承認 → 適用まで行う。`/code-review` の兄弟。新規作成は `write-a-skill` の担当、こちらは全生成物の下流レビュー層。
+既存スキルを公式ベストプラクティスに照らして監査し、修正提案 → 承認 → 適用まで行う。`/code-review` の兄弟。新規作成は `skill-creator` の担当、こちらは全生成物の下流レビュー層。
 
 指摘は2層で出す。**確定**（公式仕様・validate 裏付けの機械的検査）と**助言**（中身・設計の判断）。詳細な判定基準・出典・修正の型は [references/best-practices.md](references/best-practices.md) を参照。
 
@@ -27,7 +27,6 @@ allowed-tools: Read Grep Glob Edit Write WebFetch Bash(claude plugin validate:*)
 
 対象がシンボリックリンクなら実体を解決する（`readlink -f` 相当）。実体が次のいずれかなら**監査せず中止**する。指摘は列挙しない。
 
-- `.agents/skills/` 配下（上流管理）
 - プラグイン配下（`plugins/` / `marketplaces/` / `<plugin>/skills/`）
 - `synced/`（claude.ai 同期）
 
@@ -83,7 +82,7 @@ allowed-tools: Read Grep Glob Edit Write WebFetch Bash(claude plugin validate:*)
 
 ## やらないこと
 
-- 新規スキルの作成（→ `write-a-skill`）
+- 新規スキルの作成（→ `skill-creator`）
 - 製品コードの diff レビュー（→ `code-review`）
 - 上流管理・プラグイン・synced スキルの書き換え
 - eval の自動実行（コスト・時間のため提案に留める）

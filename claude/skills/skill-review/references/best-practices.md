@@ -104,6 +104,5 @@ claude plugin eval <skill-dir> --json results.json --runs 3 --ablation with-with
 
 対象ディレクトリ（シンボリックリンクなら実体）が次のいずれかなら、監査せず中止し、理由と「ローカル実体にコピーすれば監査できる」旨だけ返す。
 
-- 実体が `.agents/skills/` 配下（Matt Pocock 等の上流管理）
-- プラグイン配下（`plugins/` / `marketplaces/` / `<plugin>/skills/`）
+- プラグイン配下（`plugins/` / `marketplaces/` / `<plugin>/skills/`。Matt Pocock 等の上流のスキルはここに入る）
 - claude.ai 同期の `synced` 配下
