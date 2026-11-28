@@ -35,24 +35,25 @@ LINKS=(
     # VSCode の設定。以前は vscode/sync.sh が毎回 settings_<時刻>.json に退避してから張り直していた
     "vscode/settings.json      $HOME/Library/Application Support/Code/User/settings.json"
     "vscode/keybindings.json   $HOME/Library/Application Support/Code/User/keybindings.json"
-    # Claude Code: 汎用のものだけ 1 個ずつリンクする。仕事用（CLAUDE.company.md・仕事用スキル等）は ~/.claude に実体のまま置く
+    # Claude Code。agents・hooks・rules・skills は下の glob で足す
     "claude/CLAUDE.md                          $HOME/.claude/CLAUDE.md"
-    "claude/agents/Explore.md                  $HOME/.claude/agents/Explore.md"
-    "claude/agents/spec-verifier.md            $HOME/.claude/agents/spec-verifier.md"
-    "claude/agents/evidence-verifier.md        $HOME/.claude/agents/evidence-verifier.md"
-    "claude/hooks/guard-edits.sh               $HOME/.claude/hooks/guard-edits.sh"
-    "claude/hooks/metrics-report.sh            $HOME/.claude/hooks/metrics-report.sh"
-    "claude/hooks/todo-context.sh              $HOME/.claude/hooks/todo-context.sh"
-    "claude/rules/tdd.md                       $HOME/.claude/rules/tdd.md"
     "claude/statusline-command.sh              $HOME/.claude/statusline-command.sh"
-    "claude/skills/cloudwatch-logs-cost        $HOME/.claude/skills/cloudwatch-logs-cost"
-    "claude/skills/logical-commits             $HOME/.claude/skills/logical-commits"
-    "claude/skills/mac-library-cleanup         $HOME/.claude/skills/mac-library-cleanup"
-    "claude/skills/restore-claude-tmux         $HOME/.claude/skills/restore-claude-tmux"
-    "claude/skills/skill-review                $HOME/.claude/skills/skill-review"
-    "claude/skills/spotlight-reindex-fix       $HOME/.claude/skills/spotlight-reindex-fix"
-    "claude/skills/squash-commits              $HOME/.claude/skills/squash-commits"
 )
+
+# Claude Code の汎用のスキル・agent・hook・rule は、claude/ の下を glob で集めて ~/.claude の同じ相対パスへ 1 つずつ張る
+# （スキルはディレクトリごと、ほかはファイルごと）。足すたびに表を直さずに済む。
+# ~/.claude/skills などのディレクトリ自体はリンクにしない。仕事用（CLAUDE.company.md・仕事用スキル等）を ~/.claude に実体のまま置くため
+for src in "$DOTFILES"/claude/skills/*/; do
+    [[ -d "${src}" ]] || continue
+    rel="${src#"$DOTFILES"/}"
+    rel="${rel%/}"
+    LINKS+=("${rel} $HOME/.claude/${rel#claude/}")
+done
+for src in "$DOTFILES"/claude/agents/* "$DOTFILES"/claude/hooks/* "$DOTFILES"/claude/rules/*; do
+    [[ -f "${src}" ]] || continue
+    rel="${src#"$DOTFILES"/}"
+    LINKS+=("${rel} $HOME/.claude/${rel#claude/}")
+done
 
 DRY_RUN=0
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
