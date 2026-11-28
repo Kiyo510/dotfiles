@@ -72,7 +72,7 @@
 - 仕事用 PC で `~/.gitconfig.local` を置いたあと、仕事の private リポジトリで `git fetch` が通る（ユーザーが手で確かめる）
 - master への push で流れる CI（2 回目に更新を通す）が通る。PR の CI だけでは更新を通らないので、push の後に確かめる
 
-**進み具合**: 未着手
+**進み具合**: 完了（[09a8036](https://github.com/Kiyo510/dotfiles/commit/09a8036)）。`GIT_CONFIG_GLOBAL` の grep 0 件、`git config --get-regexp '^url\.'` が `.gitconfig` の `pushInsteadOf` 1 行と `~/.gitconfig.local` の 1 行だけ、`make deploy-dry-run` の「変更 0 件」、`make check-private` の 0 件は手元で確認済み。仕事用 PC には 2026-11-28 に `~/.gitconfig.local`（仕事の org に絞った `insteadOf`）を置き、仕事の private リポジトリを https の URL で `git fetch` すると ssh に書き換わって通ることを確かめた。手元の clone の origin はどれも ssh の URL で保存されているので、`insteadOf` を外しても取得は変わらない。個人 PC で private リポジトリを https の URL で取るものがあるかは確かめていない【未検証】。CI は push 前なので【未検証】で、master への push の後に macos.yml の 2 回目（更新を通す）を確かめる。
 
 ## Step 4: asdf をやめ、go と Go のツールを mise に移す
 
