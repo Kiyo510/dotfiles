@@ -32,11 +32,13 @@ jobs:
         run: echo "HOMEBREW_BUNDLE_MAS_SKIP=$(brew bundle list --mas --file=Brewfile | paste -sd ' ' -)" >> "$GITHUB_ENV"
 
       # setup.sh は ~/dotfiles を前提にするので、checkout した版をそこに置く。
+      # 新しい Mac と同じく README のワンライナー（/bin/bash -c "$(curl ...)"）の形で流す。ファイルとして起動すると
+      # $0 が setup.sh になり、ワンライナーでだけ起きる取り違え（$0 が /bin/bash になる）を見逃すため。
       # 末尾の exec zsh は stdin を読むので /dev/null を渡し、すぐ終わらせる
-      - name: Run setup.sh
+      - name: Run setup.sh (same as the README one-liner)
         run: |
           ln -s "$GITHUB_WORKSPACE" "$HOME/dotfiles"
-          "$HOME/dotfiles/setup.sh" </dev/null
+          /bin/bash -c "$(cat "$HOME/dotfiles/setup.sh")" </dev/null
 
       # 2 回目を流し、link.sh が変更 0 件・brew の新規インストール 0 件・killall が走らない・git status が空、のどれかが外れれば失敗にする。
       # 2 回目も brew bundle を必ず流す（check-second-run.sh が SKIP_BREW_BUNDLE を外す）。make doctor の結果はログに出すだけ
