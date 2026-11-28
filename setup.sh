@@ -335,9 +335,11 @@ add_skills() {
 # npx は PATH の Node でなく mise exec で mise の Node から起こす。新しい Mac では、このシェルにまだ mise の PATH が通っていないため
 if command -v mise >/dev/null 2>&1; then
     if mise install; then
+        # mattpocock/skills で改名されたもの（diagnose → diagnosing-bugs、to-prd → to-spec、to-issues → to-tickets）は新しい名前で、
+        # 消えたもの（caveman・write-a-skill・zoom-out）は外した。無い名前を渡すと、2 回目に SKILLS_NO_MATCHING_SKILLS で落ちる
         add_skills mattpocock/skills \
-            caveman diagnose grill-me grill-with-docs handoff improve-codebase-architecture prototype \
-            setup-matt-pocock-skills tdd to-issues to-prd triage write-a-skill zoom-out
+            diagnosing-bugs grill-me grill-with-docs handoff improve-codebase-architecture prototype \
+            setup-matt-pocock-skills tdd to-spec to-tickets triage
         add_skills coji/natural-japanese natural-japanese
     else
         echo "mise install が失敗したので、Claude Code の外部スキルを入れていません（mise install を直してから setup.sh を流し直す）" >&2
