@@ -297,6 +297,16 @@ if [ "$submodule_ok" != true ]; then
     echo "git submodule update --init が失敗しました。止めずに進めます（cd $PROJECT_ROOT && git submodule update --init で取り直す）" >&2
 fi
 
+# Claude Code は公式が推奨するネイティブインストーラで入れる（https://code.claude.com/docs/en/setup）。
+# ~/.local/bin/claude に入り、自動で更新される。PATH は zsh/config.zsh が通す。インストーラはシェルの設定ファイルを書き換えない。
+# 入っていれば飛ばす（インストーラは入っていても毎回取り直すため）。curl が落ちても bash は空の入力で成功するので pipefail で拾う。
+# 以前は Brewfile の npm で入れていた
+if [ -x "$HOME/.local/bin/claude" ]; then
+    echo "Claude Code は入っているので飛ばします"
+elif ! (set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash); then
+    echo "Claude Code を入れられませんでした。止めずに進めます（curl -fsSL https://claude.ai/install.sh | bash で流し直す）" >&2
+fi
+
 # Claude Code の外部スキルは dotfiles に入れず、ここで入れ直す
 # https://github.com/vercel-labs/skills
 # ~/.claude/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる。skills の古い版は ~/.agents/skills に入れて

@@ -350,5 +350,4 @@ mas "Numbers", id: 409203825
 mas "Pages", id: 409201541
 mas "QREncoder", id: 452695239
 mas "Xcode", id: 497799835
-npm "@anthropic-ai/claude-code"
 npm "intelephense"
