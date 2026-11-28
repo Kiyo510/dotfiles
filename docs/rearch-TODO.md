@@ -50,7 +50,7 @@
 - 一時ディレクトリに `claude/skills/dummy/SKILL.md` を足して `./link.sh --dry-run` を流すと、`~/.claude/skills/dummy` へのリンクが表示される（確かめたら消す）
 - CI が通る
 
-**進み具合**: 未着手
+**進み具合**: 完了（[e73199b](https://github.com/Kiyo510/dotfiles/commit/e73199b)）。`LINKS` に `claude/skills/`・`agents/`・`hooks/`・`rules/` の行が無いこと（grep 0 件）、`make deploy-dry-run` の「変更 0 件」、一時ディレクトリのコピーに dummy スキルを足した dry-run で `~/.claude/skills/dummy` へのリンクが出ることは手元で確認済み（dummy は確かめたあと消した）。空の HOME で dry-run すると、`~/.claude` の下に張るのは dummy を除いて 16 件で、消した表の行と同じ顔ぶれだった。spec-verifier は CI 以外を実装済みとし、CI は push 前なので【未検証】。push の後に macos.yml の結果（`check-second-run.sh` の「link.sh が変更 0 件」）を確かめる。
 
 ## Step 3: https→ssh の一括書き換えをやめ、push だけ ssh にする
 
