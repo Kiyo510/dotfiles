@@ -5,11 +5,12 @@
 #
 #   scripts/check-second-run.sh
 #
-# 次の 4 つをすべて満たせば 0、1 つでも外れれば 1 で終わる。
+# 次の 5 つをすべて満たせば 0、1 つでも外れれば 1 で終わる。
 #   1. link.sh が「変更 0 件」
 #   2. brew の新規インストールが 0 件（brew bundle の Installing などの行が無く、brew list の版が前後で同じ）
 #   3. killall が走らない（macOS の設定を書いていない）
 #   4. ~/dotfiles の git status --porcelain が空
+#   5. DOTFILES_NO_UPDATE が true でなければ、更新（git fetch と rebase）が流れて止まらなかった
 # 判定に入れないもの: Go のツール（go install <ツール>@latest は毎回流す）、make doctor の結果（ログに出すだけ）、
 # ~/.ssh/known_hosts（ssh -T の accept-new が 1 回目に github.com を書く。2 回目は既にあるので書かない）
 #
@@ -137,6 +138,18 @@ elif [ -n "$porcelain" ]; then
     result NG "$PROJECT_ROOT の git status --porcelain が空でない" "${details[@]}"
 else
     result OK "$PROJECT_ROOT の git status --porcelain が空"
+fi
+
+# 5. 更新を通したか（DOTFILES_NO_UPDATE が true でないときだけ）。流れずに飛ばされると何も確かめずに通るので、
+# 「Updating...」が出て、master 以外で飛ばした・取得や載せ直しで止まった、のどれでもないことを見る
+if [ "${DOTFILES_NO_UPDATE:-}" != "true" ]; then
+    if ! grep -q 'already downloaded. Updating\.\.\.' "$LOG.plain"; then
+        result NG "更新: setup.sh が更新を流していない（Updating... の行が無い）"
+    elif grep -qE 'にいるので pull しません|git fetch origin master が失敗|載せ直し（git rebase）が衝突' "$LOG.plain"; then
+        result NG "更新: 更新が飛ばされたか止まった" "$(grep -E 'にいるので pull しません|git fetch origin master が失敗|載せ直し（git rebase）が衝突' "$LOG.plain" | head -3)"
+    else
+        result OK "更新（git fetch と rebase）が止まらずに流れた"
+    fi
 fi
 
 echo "（2 回目のログ: ${LOG}）"
