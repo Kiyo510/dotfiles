@@ -65,7 +65,7 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
 7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
 8. submodule を取る
-9. `mise install` で Node と python を入れ（版は `config/mise/config.toml`）、Claude Code の外部スキルを `mise exec -- npx -y skills add ...` で入れる。`~/.claude/skills/<名前>` があるものは飛ばす
+9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node と python を入れる（版は `config/mise/config.toml`）
 10. asdf で go を入れ（版は `asdf/.tool-versions`。`~/.tool-versions` にリンクする）、`asdf/go/sync.sh` で Go のツールを `go install <ツール>@latest` で入れる。Go のツールは毎回流し、更新も兼ねる
 11. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
 12. Alfred の Sync folder を Google Drive に向ける。`~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、`prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上あるときは、Alfred の設定画面で指定する手順を出して進む。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい
@@ -125,7 +125,7 @@ GitHub Actions（`.github/workflows/macos.yml`、macOS 15）は、`DOTFILES_PROF
 
 ## 新しい Mac で setup.sh を最後まで流したことはまだ無い
 
-Claude Code の外部スキルは、仕事用 PC の一時 HOME で `mise exec -- npx -y skills add coji/natural-japanese -g -a claude-code -y --skill natural-japanese` を流し、`~/.claude/skills/natural-japanese` に入ることを確かめた（2026-11-26、skills 1.9.0）。新しい Mac で setup.sh を最後まで流したことはまだ無い。
+Claude Code の外部スキル（mattpocock/skills と coji/natural-japanese）は、公式のプラグインのマーケットプレイスから入れる。仕事用 PC の一時 HOME で `claude plugin marketplace add` と `claude plugin install` を ssh が使えない状態で 2 回流し、1 回目に入り、2 回目は「already」で何も変わらないことを確かめた（2026-11-28、Claude Code 2.1.332）。スキルは `/mattpocock-skills:tdd` のように、プラグイン名を付けて呼ぶ。新しい Mac で setup.sh を最後まで流したことはまだ無い。
 
 ## よく使う操作は make のターゲットにまとめてある
 

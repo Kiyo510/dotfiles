@@ -307,55 +307,36 @@ elif ! (set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash); then
     echo "Claude Code を入れられませんでした。止めずに進めます（curl -fsSL https://claude.ai/install.sh | bash で流し直す）" >&2
 fi
 
-# Claude Code の外部スキルは dotfiles に入れず、ここで入れ直す
-# https://github.com/vercel-labs/skills
-# ~/.claude/skills/<名前> が既にあるものは飛ばし、足りないものだけを入れる。skills の古い版は ~/.agents/skills に入れて
-# ~/.claude/skills からリンクし、今の版（1.9.0）は -a claude-code だけだと ~/.claude/skills に直接コピーする。どちらでも ~/.claude/skills にある
-# （以前は ~/.agents/skills で判定していたので、今の版で入れたものを毎回入れ直していた）
-missing_skills() {
-    local name
-    for name in "$@"; do
-        if [ ! -e "$HOME/.claude/skills/$name" ]; then
-            printf '%s\n' "$name"
-        fi
-    done
+# 他人が配布する Claude Code のスキルは、公式のプラグインのマーケットプレイスから入れる（https://code.claude.com/docs/en/plugins/install）。
+# プラグインのスキルは /<プラグイン名>:<スキル名> で呼ぶ（例: /mattpocock-skills:tdd）。どちらのリポジトリも marketplace.json を持つ。
+# marketplace add も install も、入っていれば何もせず exit 0 を返す。~/.claude/settings.json の enabledPlugins と
+# extraKnownMarketplaces にも書き込むので、claude/settings.base.json にも同じものを置き、make claude-settings で消えないようにする。
+# GitHub は https で取る。CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 で ssh を選ばせず、GIT_CONFIG_GLOBAL=/dev/null で .gitconfig の
+# insteadOf（https → ssh）も効かせない（鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと clone が落ちる）。
+# 以前は npx skills（vercel-labs/skills）で ~/.claude/skills にコピーしていた
+add_claude_plugin() {
+    local repo="$1" plugin="$2"
+    if ! GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin marketplace add "$repo" --scope user </dev/null ||
+        ! GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin install "$plugin" --scope user </dev/null; then
+        echo "Claude Code のプラグイン $plugin を入れられませんでした。止めずに進めます（setup.sh を流し直す）" >&2
+    fi
 }
 
-add_skills() {
-    local repo="$1" missing
-    shift
-    missing=()
-    while IFS= read -r name; do
-        missing+=("$name")
-    done < <(missing_skills "$@")
-    if [ "${#missing[@]}" -eq 0 ]; then
-        echo "$repo の外部スキルは入っているので飛ばします"
-        return 0
-    fi
-    # 1 つのリポジトリで失敗しても、残りのリポジトリと後の設定は進める。
-    # skills は中で git clone する。.gitconfig の insteadOf（https → ssh）を効かせず https で取る（どちらも公開リポジトリで、
-    # 鍵を GitHub に登録する前の新しい Mac や CI では、ssh だと SKILLS_GIT_AUTH_FAILED で落ちる）
-    if ! GIT_CONFIG_GLOBAL=/dev/null mise exec -- npx -y skills add "$repo" -g -a claude-code -y --skill "${missing[@]}"; then
-        echo "$repo の外部スキルを入れられませんでした。止めずに進めます（setup.sh を流し直すと、足りないものだけを入れ直す）" >&2
-    fi
-}
+if [ -x "$HOME/.local/bin/claude" ]; then
+    add_claude_plugin mattpocock/skills mattpocock-skills@mattpocock
+    add_claude_plugin coji/natural-japanese natural-japanese@natural-japanese
+else
+    echo "Claude Code がないので、プラグインを入れていません（Claude Code を入れてから setup.sh を流し直す）" >&2
+fi
 
 # Node は mise で入れる（config/mise/config.toml を link.sh が ~/.config/mise/config.toml にリンクしている）。
-# mise install は入っている版を入れ直さないので、2 回目以降は何もしない。
-# npx は PATH の Node でなく mise exec で mise の Node から起こす。新しい Mac では、このシェルにまだ mise の PATH が通っていないため
+# mise install は入っている版を入れ直さないので、2 回目以降は何もしない
 if command -v mise >/dev/null 2>&1; then
-    if mise install; then
-        # mattpocock/skills で改名されたもの（diagnose → diagnosing-bugs、to-prd → to-spec、to-issues → to-tickets）は新しい名前で、
-        # 消えたもの（caveman・write-a-skill・zoom-out）は外した。無い名前を渡すと、2 回目に SKILLS_NO_MATCHING_SKILLS で落ちる
-        add_skills mattpocock/skills \
-            diagnosing-bugs grill-me grill-with-docs handoff improve-codebase-architecture prototype \
-            setup-matt-pocock-skills tdd to-spec to-tickets triage
-        add_skills coji/natural-japanese natural-japanese
-    else
-        echo "mise install が失敗したので、Claude Code の外部スキルを入れていません（mise install を直してから setup.sh を流し直す）" >&2
+    if ! mise install; then
+        echo "mise install が失敗しました。止めずに進めます（mise install で流し直す）" >&2
     fi
 else
-    echo "mise がないので Node と Claude Code の外部スキルを入れていません（brew bundle で mise を入れてから setup.sh を流し直す）" >&2
+    echo "mise がないので Node を入れていません（brew bundle で mise を入れてから setup.sh を流し直す）" >&2
 fi
 
 # Go は asdf で入れる。版は ~/.tool-versions（asdf/.tool-versions へのリンク）の golang の 1 行で決まる。
