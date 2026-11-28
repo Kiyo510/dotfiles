@@ -27,7 +27,7 @@
 - `zsh/config.zsh:184` の avr-gcc@8 の PATH
 - `.zshrc:15` の `fpath+=${ZDOTDIR:-~}/.zsh_functions`（そのディレクトリが無い）
 - `compinit` の 2 回目（`zsh/config.zsh:192-193`）。Docker の補完の `fpath=(~/.docker/completions $fpath)` は、1 回目の `compinit`（141 行目）より前に移す
-- `setup.sh:495` の `# source "$PROJECT_ROOT/vim/skk.sh"`、`Makefile:70-72` のコメントアウトした shellcheck、`zsh/config.zsh` の中でコメントアウトしたままのブロック（nvm・nodebrew・peco の履歴検索・jump_middle・失敗したコマンドを履歴から消す処理）
+- `setup.sh:495` の `# source "$PROJECT_ROOT/vim/skk.sh"`、`Makefile:70-72` のコメントアウトした shellcheck、`zsh/config.zsh`・`zsh/plugins.zsh` の中でコメントアウトしたままのブロック（nvm・nodebrew・peco の履歴検索・jump_middle・失敗したコマンドを履歴から消す処理。peco の履歴検索は `plugins.zsh` にあった）
 
 **完了条件**
 
@@ -37,7 +37,7 @@
 - `make deploy-dry-run` が「変更 0 件」
 - CI（`.github/workflows/macos.yml`）が通る
 
-**進み具合**: 未着手
+**進み具合**: 完了（[054330e](https://github.com/Kiyo510/dotfiles/commit/054330e)・[fede973](https://github.com/Kiyo510/dotfiles/commit/fede973)）。grep 0 件・`compinit` 1 行・`zsh -i` で `ok` と `code`・`make deploy-dry-run` の「変更 0 件」は手元で確認済み。CI は push 前なので【未検証】で、push の後に macos.yml の結果を確かめる。Docker Desktop を更新すると、`config.zsh` の末尾に 2 回目の `compinit` を足し直すことがある【未検証】ので、そのときは消す。
 
 ## Step 2: link.sh の Claude Code のファイルを glob で回す
 
