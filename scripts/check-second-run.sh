@@ -93,6 +93,11 @@ fi
 # 2. brew の新規インストール
 if ! grep -qE '^brew bundle (.* )?--file=' "$LOG.plain"; then
     result NG "brew の新規インストール: brew bundle が流れていないので確かめられない"
+elif [ "$(grep -cE '^brew bundle (.* )?--file=' "$LOG.plain")" -ne "$(grep -cE '^`brew bundle` complete!' "$LOG.plain")" ]; then
+    # setup.sh は brew bundle の失敗を止めずに進むので、何も入れずに落ちた（Brewfile の構文の誤りなど）場合は
+    # Installing の行も brew list の差も出ない。流した brew bundle がすべて complete! で終わったことも確かめる
+    result NG "brew の新規インストール: brew bundle が complete! で終わっていない（失敗したので確かめられない）" \
+        "$(grep -E '^`brew bundle` failed!|^make: \*\*\*|^Error: ' "$LOG.plain" | head -5)"
 elif [ "$brew_ok" != true ] || [ -z "$brew_before" ]; then
     result NG "brew の新規インストール: 流す前の brew list を取れなかった（brew が無いか、何も入っていない）"
 else
