@@ -87,11 +87,17 @@ update_dotfiles() {
         echo "master 以外（${branch:-detached HEAD}）にいるので pull しません"
         return 0
     fi
-    if ! git pull --rebase origin master; then
+    # 取得だけは .gitconfig の insteadOf（https → ssh）を効かせず https で行う。鍵を GitHub に登録する前（登録に失敗して
+    # 流し直したときなど）でも、ここで止まらずに鍵の登録まで進めるように。載せ直しはコミットの名前とメールが要るので、普段の設定で行う
+    if ! GIT_CONFIG_GLOBAL=/dev/null git fetch origin master; then
+        echo "git fetch origin master が失敗したので止めます（ネットワークか GitHub への接続を確かめてから、もう一度流してください）。" >&2
+        exit 1
+    fi
+    if ! git rebase FETCH_HEAD; then
         if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
             git rebase --abort
         fi
-        echo "git pull --rebase origin master が失敗したので止めます（pull の前の状態に戻しました）。$PROJECT_ROOT で手で pull し、衝突を直してから、もう一度流してください。" >&2
+        echo "origin/master への載せ直し（git rebase）が衝突したので止めます（載せ直す前の状態に戻しました）。$PROJECT_ROOT で手で git pull --rebase origin master をし、衝突を直してから、もう一度流してください。" >&2
         exit 1
     fi
 }
