@@ -73,13 +73,15 @@ stop_for_alfred() {
 # master 以外のブランチでは作業中とみなして pull しない。push していないコミットは --rebase で載せ直す
 update_dotfiles() {
     cd "$PROJECT_ROOT"
+    # Alfred の確かめを未コミットの確かめより先にする。古い版の作業ツリーでは Alfred が書き換えた prefs.plist が
+    # 未コミットの変更として出るので、先に止まると写しを取らないまま「捨ててから流し直す」ことになる
+    if alfred_uses_dotfiles; then
+        stop_for_alfred
+    fi
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
         echo "$PROJECT_ROOT に未コミットの変更があるので止めます。コミットするか捨ててから、もう一度流してください。" >&2
         git status --short --untracked-files=no >&2
         exit 1
-    fi
-    if alfred_uses_dotfiles; then
-        stop_for_alfred
     fi
     local branch
     branch="$(git symbolic-ref --short -q HEAD || true)"
