@@ -37,7 +37,7 @@
 - `make deploy-dry-run` が「変更 0 件」
 - CI（`.github/workflows/macos.yml`）が通る
 
-**進み具合**: 完了（[054330e](https://github.com/Kiyo510/dotfiles/commit/054330e)・[fede973](https://github.com/Kiyo510/dotfiles/commit/fede973)）。grep 0 件・`compinit` 1 行・`zsh -i` で `ok` と `code`・`make deploy-dry-run` の「変更 0 件」は手元で確認済み。CI は push 前なので【未検証】で、push の後に macos.yml の結果を確かめる。Docker Desktop を更新すると、`config.zsh` の末尾に 2 回目の `compinit` を足し直すことがある【未検証】ので、そのときは消す。
+**進み具合**: 完了（[054330e](https://github.com/Kiyo510/dotfiles/commit/054330e)・[fede973](https://github.com/Kiyo510/dotfiles/commit/fede973)）。grep 0 件・`compinit` 1 行・`zsh -i` で `ok` と `code`・`make deploy-dry-run` の「変更 0 件」は手元で確認済み。CI は [macos #46157287476](https://github.com/Kiyo510/dotfiles/actions/runs/46157287476)（c5afe55 の push、2026-11-28）で通った。Docker Desktop を更新すると、`config.zsh` の末尾に 2 回目の `compinit` を足し直すことがある【未検証】ので、そのときは消す。
 
 ## Step 2: link.sh の Claude Code のファイルを glob で回す
 
@@ -50,7 +50,7 @@
 - 一時ディレクトリに `claude/skills/dummy/SKILL.md` を足して `./link.sh --dry-run` を流すと、`~/.claude/skills/dummy` へのリンクが表示される（確かめたら消す）
 - CI が通る
 
-**進み具合**: 完了（[e73199b](https://github.com/Kiyo510/dotfiles/commit/e73199b)）。`LINKS` に `claude/skills/`・`agents/`・`hooks/`・`rules/` の行が無いこと（grep 0 件）、`make deploy-dry-run` の「変更 0 件」、一時ディレクトリのコピーに dummy スキルを足した dry-run で `~/.claude/skills/dummy` へのリンクが出ることは手元で確認済み（dummy は確かめたあと消した）。空の HOME で dry-run すると、`~/.claude` の下に張るのは dummy を除いて 16 件で、消した表の行と同じ顔ぶれだった。spec-verifier は CI 以外を実装済みとし、CI は push 前なので【未検証】。push の後に macos.yml の結果（`check-second-run.sh` の「link.sh が変更 0 件」）を確かめる。
+**進み具合**: 完了（[e73199b](https://github.com/Kiyo510/dotfiles/commit/e73199b)）。`LINKS` に `claude/skills/`・`agents/`・`hooks/`・`rules/` の行が無いこと（grep 0 件）、`make deploy-dry-run` の「変更 0 件」、一時ディレクトリのコピーに dummy スキルを足した dry-run で `~/.claude/skills/dummy` へのリンクが出ることは手元で確認済み（dummy は確かめたあと消した）。空の HOME で dry-run すると、`~/.claude` の下に張るのは dummy を除いて 16 件で、消した表の行と同じ顔ぶれだった。spec-verifier は CI 以外を実装済みとした。CI は [macos #46157287476](https://github.com/Kiyo510/dotfiles/actions/runs/46157287476) で通り、`check-second-run.sh` の「link.sh が変更 0 件」も OK だった。
 
 ## Step 3: https→ssh の一括書き換えをやめ、push だけ ssh にする
 
@@ -72,7 +72,7 @@
 - 仕事用 PC で `~/.gitconfig.local` を置いたあと、仕事の private リポジトリで `git fetch` が通る（ユーザーが手で確かめる）
 - master への push で流れる CI（2 回目に更新を通す）が通る。PR の CI だけでは更新を通らないので、push の後に確かめる
 
-**進み具合**: 完了（[09a8036](https://github.com/Kiyo510/dotfiles/commit/09a8036)）。`GIT_CONFIG_GLOBAL` の grep 0 件、`git config --get-regexp '^url\.'` が `.gitconfig` の `pushInsteadOf` 1 行と `~/.gitconfig.local` の 1 行だけ、`make deploy-dry-run` の「変更 0 件」、`make check-private` の 0 件は手元で確認済み。仕事用 PC には 2026-11-28 に `~/.gitconfig.local`（仕事の org に絞った `insteadOf`）を置き、仕事の private リポジトリを https の URL で `git fetch` すると ssh に書き換わって通ることを確かめた。手元の clone の origin はどれも ssh の URL で保存されているので、`insteadOf` を外しても取得は変わらない。個人 PC で private リポジトリを https の URL で取るものがあるかは確かめていない【未検証】。CI は push 前なので【未検証】で、master への push の後に macos.yml の 2 回目（更新を通す）を確かめる。
+**進み具合**: 完了（[09a8036](https://github.com/Kiyo510/dotfiles/commit/09a8036)）。`GIT_CONFIG_GLOBAL` の grep 0 件、`git config --get-regexp '^url\.'` が `.gitconfig` の `pushInsteadOf` 1 行と `~/.gitconfig.local` の 1 行だけ、`make deploy-dry-run` の「変更 0 件」、`make check-private` の 0 件は手元で確認済み。仕事用 PC には 2026-11-28 に `~/.gitconfig.local`（仕事の org に絞った `insteadOf`）を置き、仕事の private リポジトリを https の URL で `git fetch` すると ssh に書き換わって通ることを確かめた。手元の clone の origin はどれも ssh の URL で保存されているので、`insteadOf` を外しても取得は変わらない。個人 PC で private リポジトリを https の URL で取るものがあるかは確かめていない【未検証】。CI は master への push で流れた [macos #46157287476](https://github.com/Kiyo510/dotfiles/actions/runs/46157287476) で通り、2 回目の「更新（git fetch と rebase）が止まらずに流れた」も OK だった。
 
 ## Step 4: asdf をやめ、go と Go のツールを mise に移す
 
