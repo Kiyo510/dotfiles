@@ -10,9 +10,9 @@
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-流す前に、App Store へのサインインと、Google ドライブのアプリの導入とサインインを済ませておく。Brewfile の `mas` の行（Keynote・Numbers・Pages・QREncoder・Xcode）は、App Store にサインインしていないと入らない。Alfred の Sync folder は Google ドライブの中にあるが、Google ドライブのアプリは Brewfile に入れていないので、手で入れる。どちらも後からでよく、済ませてから `dotfiles-sync` を流し直せば続きから入る。
+流す前に App Store にサインインしておく。Brewfile の `mas` の行（Keynote・Numbers・Pages・QREncoder・Xcode）は、App Store にサインインしていないと入らない。後からでもよく、サインインしてから `dotfiles-sync` を流し直せば続きから入る。
 
-個人 PC ではプロファイルの確認に `y`（personal）と答える。SSH 鍵は gh が作って登録するので、「Generate a new SSH key」に Yes と答え、ブラウザで GitHub にログインする（「対話で聞かれるのは 4 種類」の節）。新しい Mac では、最後の `make doctor` に SKK の辞書・Alfred の Sync folder（Google ドライブと Alfred の Powerpack が要る）・`brew bundle check` で入っていないものが残りやすい。案内に従って直し、`dotfiles-sync` を流し直す。
+個人 PC ではプロファイルの確認に `y`（personal）と答える。SSH 鍵は gh が作って登録するので、「Generate a new SSH key」に Yes と答え、ブラウザで GitHub にログインする（「対話で聞かれるのは 4 種類」の節）。新しい Mac では、最後の `make doctor` に SKK の辞書と `brew bundle check` で入っていないものが残りやすい。案内に従って直し、`dotfiles-sync` を流し直す。Alfred は Homebrew で入れるだけで、設定は dotfiles でも Alfred の同期機能でも扱わないので、新しい Mac では Alfred の設定画面で手で設定する。
 
 既存の PC は、どのディレクトリからでも `dotfiles-sync` を打つ（`~/dotfiles` で `make setup` を打っても同じ）。setup.sh が `git pull --rebase` で最新を取り込み、足りないものだけを入れる。
 
@@ -58,16 +58,16 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 | 止まる場面 | そのときにすること |
 |---|---|
 | `~/dotfiles` に未コミットの変更がある（追跡しているファイルだけを数える。`git add` していないファイルは数えない） | 残したい変更はコミットし、要らなければ `git restore` で捨ててから流し直す。`git stash` はしない（戻し忘れて見えなくなるため） |
-| Alfred の設定が `~/dotfiles/alfred` を指している（以前の setup.sh で導入した PC） | setup.sh が `~/alfred-backup-YYYYMMDD` に写しを取ってある。Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Sync folder を Google Drive に移してから流し直す。`alfred/` は git 管理から外したので、そのまま pull すると Alfred の設定を失う。Sync folder の変更には Powerpack が要る。無い Mac では、Alfred を終了し、`~/Library/Application Support/Alfred/Alfred.alfredpreferences`（`~/dotfiles/alfred` へのリンク）を消して `~/dotfiles/alfred/Alfred.alfredpreferences` を同じ場所に `cp -Rp` で写し、`prefs.json` の `current` をその場所に向け（`plutil -replace current -string <そのパス> prefs.json`）、`echo local > ~/.config/dotfiles/alfred-sync-folder` を書いてから流し直す |
+| Alfred の設定が `~/dotfiles/alfred` を指している（以前の setup.sh で導入した PC） | setup.sh が `~/alfred-backup-YYYYMMDD` に写しを取ってある。`alfred/` は git 管理から外したので、そのまま pull すると Alfred の設定を失う。Alfred 公式の同期の解除の手順で、設定を標準の場所へ写してから流し直す（Powerpack は要らない）。Alfred を終了し、`~/Library/Application Support/Alfred/Alfred.alfredpreferences` が `~/dotfiles/alfred` へのリンクなら `rm` で消し、`~/dotfiles/alfred/Alfred.alfredpreferences` を `~/Library/Application Support/Alfred/` に `cp -Rp` で写し、同じ場所の `prefs.json` を消して（Alfred が設定を探す場所が標準に戻る）、Alfred を起動し直す |
 | `git pull --rebase origin master` が衝突した | setup.sh が `git rebase --abort` で pull の前の状態に戻してある。`~/dotfiles` で手で pull し、衝突を直してから流し直す |
 | Homebrew を入れたのに `brew` が見つからない（`/opt/homebrew/bin/brew` も `/usr/local/bin/brew` も無い） | Homebrew のインストーラーの出力を見て入れ直してから流し直す |
 | `DOTFILES_PROFILE` が work でも personal でもない | 正しい値にして流し直す |
 
 master 以外のブランチにいるときは、作業中とみなして pull せずに先へ進む。push していないコミットは `--rebase` で載せ直す。
 
-止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`（Go のツールを含む）・外部スキルの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗しても、`.gitconfig` は取得を https のまま行い push だけを ssh にするので、submodule（Alacritty のテーマと tmux-resurrect）や tap の clone は落ちない。登録は、端末で setup.sh を流し直すと続きから行う。
+止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`（Go のツールを含む）・外部スキルの失敗、VSCode の拡張が入らないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗しても、`.gitconfig` は取得を https のまま行い push だけを ssh にするので、submodule（Alacritty のテーマと tmux-resurrect）や tap の clone は落ちない。登録は、端末で setup.sh を流し直すと続きから行う。
 
-## setup.sh は次の 13 の手順を上から順に流す
+## setup.sh は次の 12 の手順を上から順に流す
 
 上から順に次を行う。
 
@@ -81,9 +81,8 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 8. submodule を取る
 9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node・python・go と Go のツールを入れる（版はすべて `config/mise/config.toml` に固定して書く。入っている版は入れ直さないので、2 回目以降は何もしない。Go のツールを上げるときは `mise outdated --bump` で新しい版を見て、`config/mise/config.toml` を直す）
 10. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
-11. Alfred の Sync folder を Google Drive に向ける。`~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、`prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上あるときは、Alfred の設定画面で指定する手順を出して進む。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい。Powerpack が無く同期しない Mac では、このファイルに `local` と書くと何もしない
-12. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
-13. `make doctor`
+11. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
+12. `make doctor`
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 
@@ -125,7 +124,6 @@ push の前に `make check-private` を流し、0 件で終わることを確か
 `make doctor`（`scripts/doctor.sh`）は次を確かめ、残っているものだけを案内つきで出す。何も残っていなければ「完了」とだけ出る。確かめるだけで設定は書き換えず（`ssh -T` は setup.sh と同じく `StrictHostKeyChecking=accept-new` で流すので、github.com に初めて繋ぐときだけ `~/.ssh/known_hosts` に鍵が書かれる）、残っているものがあっても終了コードは 0 なので、setup.sh や CI を止めない。setup.sh も最後にこれを流す。
 
 - SSH 鍵が GitHub に登録されているか（`ssh -T git@github.com` が通るか）
-- Alfred の Sync folder（`prefs.json` の `current`）が Google Drive（`~/Library/CloudStorage/GoogleDrive-*`）を向いているか（`alfred-sync-folder` が `local` なら確かめない）
 - プロファイルが work のとき、仕事用のローカルファイル（「仕事固有の設定」の表のもの）がそろっているか
 - SKK の辞書 `SKK-JISYO.L` が、macSKK（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）か AquaSKK（`~/Library/Application Support/AquaSKK/`）にあるか。vim の eskk はこの 2 か所を見る（`vim/.vimrc` の `g:eskk#large_dictionary`）。別の場所にあるなら `vim/.vimrc` の `s:skk_dict_aquaskk` を直す
 - `alacritty --version` が 0.14.0 以上か。`config/alacritty/alacritty.toml` は `[general]` の `import` と `[terminal.shell]` を使う書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った

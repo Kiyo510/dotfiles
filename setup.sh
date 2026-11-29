@@ -65,8 +65,7 @@ stop_for_alfred() {
         cp -R "$PROJECT_ROOT/alfred" "$backup"
         echo "写しを $backup に取りました。" >&2
     fi
-    echo "Alfred の設定画面（Advanced → Syncing の Set preferences folder）で Sync folder を Google Drive に移してから、もう一度流してください。" >&2
-    echo "Powerpack が無く Sync folder を変えられないときは、README の「止まる場面」の表にある手順で標準の場所へ写してから流してください。" >&2
+    echo "Alfred の設定を標準の場所（$ALFRED_DIR）へ写してから、もう一度流してください。手順は README の「止まる場面」の表にあります。" >&2
     exit 1
 }
 
@@ -329,111 +328,6 @@ cd "$PROJECT_ROOT"
 # source すると $0 が setup.sh になり、sync.sh が自分の場所を取り違えるので、別のプロセスで流す
 "$PROJECT_ROOT/vscode/sync.sh"
 
-# Alfred の設定は dotfiles で管理せず、Google Drive の Sync folder に置く。Alfred は Sync folder のパスを
-# prefs.json の current に持つので、そこを Google Drive の Alfred.alfredpreferences に向ける。
-# パスは ~/.config/dotfiles/alfred-sync-folder に覚え、無ければ ~/Library/CloudStorage/*/ の下を探す。
-# 探すのは 4 階層まで（GoogleDrive-<アカウント>/My Drive/<フォルダ>/Alfred.alfredpreferences が 3 階層目）。Drive 全体を辿ると遅いため
-# Sync folder は Powerpack が無いと変えられない。そういう Mac ではファイルに local と書き、同期せず標準の場所で使う
-ALFRED_SYNC_FILE="$HOME/.config/dotfiles/alfred-sync-folder"
-ALFRED_BUNDLE_ID="com.runningwithcrayons.Alfred"
-
-alfred_sync_guide() {
-    echo "Alfred の設定画面（Advanced → Syncing の Set preferences folder）で、Google Drive の Alfred.alfredpreferences を Sync folder に指定してください。$1" >&2
-    echo "Powerpack が無く同期しないなら、echo local > $ALFRED_SYNC_FILE で次からこの案内を出さなくなります。" >&2
-}
-
-# 使う Sync folder を ALFRED_SYNC に入れる。決まらなければ 1 を返す
-find_alfred_sync_folder() {
-    local saved="" line found=()
-    ALFRED_SYNC=""
-    if [ -f "$ALFRED_SYNC_FILE" ]; then
-        saved="$(cat "$ALFRED_SYNC_FILE")"
-        if [ -d "$saved" ]; then
-            ALFRED_SYNC="${saved%/}"
-            return 0
-        fi
-        echo "$ALFRED_SYNC_FILE のパス（${saved}）が無いので、~/Library/CloudStorage の下を探し直します" >&2
-    fi
-    if [ -d "$HOME/Library/CloudStorage" ]; then
-        while IFS= read -r line; do
-            found+=("$line")
-        done < <(find "$HOME/Library/CloudStorage"/*/ -maxdepth 4 -name Alfred.alfredpreferences -type d -prune -print 2>/dev/null)
-    fi
-    case "${#found[@]}" in
-        1) ALFRED_SYNC="${found[0]%/}"; return 0 ;;
-        0) alfred_sync_guide "（~/Library/CloudStorage の下に Alfred.alfredpreferences が見つかりませんでした）" ;;
-        *)
-            alfred_sync_guide "（~/Library/CloudStorage の下に Alfred.alfredpreferences が ${#found[@]} 個あり、どれか決められませんでした。使うパスを $ALFRED_SYNC_FILE に 1 行で書いても決まります）"
-            printf '  %s\n' "${found[@]}" >&2 ;;
-    esac
-    return 1
-}
-
-# prefs.json の current を書き換える。動いている Alfred は終わるときに prefs.json を書き戻しうるので、先に止め、書いたあとで起動し直す
-point_alfred_to() {
-    local target="$1" prefs="$ALFRED_DIR/prefs.json" running=false i
-    if pgrep -x Alfred >/dev/null 2>&1; then
-        running=true
-        echo "Alfred を止めます"
-        osascript -e "tell application id \"$ALFRED_BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
-        for i in 1 2 3 4 5 6 7 8 9 10; do
-            pgrep -x Alfred >/dev/null 2>&1 || break
-            sleep 1
-        done
-        if pgrep -x Alfred >/dev/null 2>&1; then
-            echo "Alfred が止まらないので、prefs.json を書き換えずに進めます" >&2
-            alfred_sync_guide "（パス: ${target}）"
-            return 1
-        fi
-    fi
-    local ok=true
-    mkdir -p "$ALFRED_DIR"
-    if [ -f "$prefs" ]; then
-        plutil -replace current -string "$target" "$prefs" || ok=false
-    else
-        # 空の JSON（{}）には plutil -replace が効かないので、XML で作ってから JSON にする
-        { plutil -create xml1 "$prefs" && plutil -replace current -string "$target" "$prefs" && plutil -convert json "$prefs"; } || ok=false
-    fi
-    if [ "$running" = true ]; then
-        echo "Alfred を起動し直します"
-        open -b "$ALFRED_BUNDLE_ID" || echo "Alfred を起動し直せませんでした。手で起動してください" >&2
-    fi
-    if [ "$ok" != true ]; then
-        echo "$prefs の current を書き換えられませんでした" >&2
-        alfred_sync_guide "（パス: ${target}）"
-        return 1
-    fi
-    echo "Alfred の Sync folder を $target に向けました"
-}
-
-setup_alfred_sync() {
-    local current=""
-    # ~/dotfiles/alfred を指したままなら、自動では移さない（決定 11。pull の前の確かめと同じ判定）
-    if alfred_uses_dotfiles; then
-        alfred_sync_guide "（今は $PROJECT_ROOT/alfred を指しているので、自動では向け直しません）"
-        return 0
-    fi
-    if [ -f "$ALFRED_SYNC_FILE" ] && [ "$(cat "$ALFRED_SYNC_FILE")" = local ]; then
-        echo "Alfred は同期せずに使います（$ALFRED_SYNC_FILE が local）"
-        return 0
-    fi
-    find_alfred_sync_folder || return 0
-    if [ -f "$ALFRED_DIR/prefs.json" ]; then
-        current="$(plutil -extract current raw -o - "$ALFRED_DIR/prefs.json" 2>/dev/null || true)"
-    fi
-    if [ "${current%/}" = "$ALFRED_SYNC" ]; then
-        echo "Alfred の Sync folder は既に $ALFRED_SYNC を向いています"
-    elif ! point_alfred_to "$ALFRED_SYNC"; then
-        return 0
-    fi
-    if [ ! -f "$ALFRED_SYNC_FILE" ] || [ "$(cat "$ALFRED_SYNC_FILE")" != "$ALFRED_SYNC" ]; then
-        mkdir -p "$(dirname "$ALFRED_SYNC_FILE")"
-        printf '%s\n' "$ALFRED_SYNC" > "$ALFRED_SYNC_FILE"
-        echo "Alfred の Sync folder のパスを $ALFRED_SYNC_FILE に書きました"
-    fi
-}
-
-setup_alfred_sync
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 
 # install z。z は zsh の関数なので bash の command -v では見えない。~/z の有無で判定する
@@ -446,7 +340,7 @@ else
     echo 'z already installed.'
 fi
 
-# 手作業が残っているもの（SSH 鍵の登録・Alfred の Sync folder・仕事用のローカルファイル・SKK の辞書・Alacritty の版・
+# 手作業が残っているもの（SSH 鍵の登録・仕事用のローカルファイル・SKK の辞書・Alacritty の版・
 # 入らなかった brew のもの）を最後に一覧で出す。端末でないときの personal はファイルに書かないので、決めたプロファイルを渡す。
 # doctor は常に 0 で終わるが、念のため失敗しても止めない
 DOTFILES_PROFILE="$PROFILE" make -C "$PROJECT_ROOT" --no-print-directory doctor || true
