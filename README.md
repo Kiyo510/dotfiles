@@ -28,8 +28,8 @@ dotfiles-sync
 |---|---|
 | Homebrew のインストーラーのパスワード | Homebrew が入っていないとき（新しい Mac の 1 回目） |
 | プロファイルを personal にするか（`n` なら work） | `DOTFILES_PROFILE` も `~/.config/dotfiles/profile` も無いとき |
-| SSH 鍵のパスフレーズ | `ssh -T git@github.com` が通らず端末のとき。鍵が無ければ `ssh-keygen` で作るときに決め、`ssh-add --apple-use-keychain` でキーチェーンに入れるときにもう一度入れる（本物の鍵の作成と登録は、まだ手元で通していない） |
-| gh のブラウザでの認証 | 公開鍵を GitHub に登録するときに、gh が未ログインか、`admin:public_key` の権限が無いとき |
+| SSH 鍵のパスフレーズ | `ssh -T git@github.com` が通らず端末のとき。`~/.ssh` に公開鍵が無ければ `gh auth login` が鍵を作るときに聞く（空でもよい）。`ssh-add --apple-use-keychain` でキーチェーンに入れるときにもう一度入れる |
+| gh のブラウザでの認証・鍵の選択とタイトル | `ssh -T git@github.com` が通らず端末のとき。ログイン済みでも `gh auth login -p ssh` を流し直す。`~/.ssh` に公開鍵があれば登録する鍵を選び、鍵のタイトル（既定は GitHub CLI）を入れる。鍵を登録するときだけ、gh は `admin:public_key` の権限を足してログインする |
 
 仕事用 PC では、プロファイルの確認に `n` と答えるか、初回から `DOTFILES_PROFILE=work` を付けて流す。プロファイルが work だと、`brew bundle` が仕事用の `Brewfile.work`・`Brewfile.local` も入れ、`make doctor` が仕事用のローカルファイルも確かめる。
 
@@ -65,7 +65,7 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 4. `brew bundle --no-upgrade`（work なら仕事用も）。足りないものだけを入れ、更新はしない（更新は `make brew-upgrade`）
 5. `link.sh` でシンボリックリンクを張る。リンク先に実体があれば `<リンク先>.bak-YYYYMMDD` に退避してから張る。VSCode の `settings.json`・`keybindings.json` もここで張る。`claude/` の下のスキル・agent・hook・rule は、`link.sh` が glob で集めて `~/.claude` の同じ相対パスへ 1 つずつ張る（スキルはディレクトリごと）ので、足しても `link.sh` の表は直さなくてよい。`~/.claude/skills` などのディレクトリ自体はリンクにしないので、仕事用のものを実体のまま隣に置ける
 6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
-7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
+7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh auth login -h github.com --web -p ssh` に鍵の作成と登録を任せる（`~/.ssh` に公開鍵が無ければ `~/.ssh/id_ed25519` を ed25519 で作る）。できた鍵は `ssh-add --apple-use-keychain` でキーチェーンに入れる
 8. submodule を取る
 9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node・python・go と Go のツールを入れる（版はすべて `config/mise/config.toml` に固定して書く。入っている版は入れ直さないので、2 回目以降は何もしない。Go のツールを上げるときは `mise outdated --bump` で新しい版を見て、`config/mise/config.toml` を直す）
 10. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
