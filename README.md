@@ -133,7 +133,7 @@ push の前に `make check-private` を流し、0 件で終わることを確か
 
 ## CI は setup.sh を 2 回流し、2 回目に何も変わらないことを確かめる
 
-GitHub Actions（`.github/workflows/macos.yml`、macOS 15）は、`DOTFILES_PROFILE=personal`・`DOTFILES_NO_UPDATE=true` で setup.sh を流したあと、`scripts/check-second-run.sh` で 2 回目を流す。2 回目に次のどれかが外れれば失敗にする: link.sh が「変更 0 件」、brew の新規インストールが 0 件、`killall` が走らない、`~/dotfiles` の `git status --porcelain` が空、setup.sh が exit 0 で終わる。`make doctor` の結果はログに出すだけで、合否には使わない。同じスクリプトは手元でも流せる（setup.sh をもう一度流すことになる）。
+GitHub Actions（`.github/workflows/macos.yml`、macOS 15）は、`DOTFILES_PROFILE=personal`・`DOTFILES_NO_UPDATE=true` で setup.sh を流したあと、`scripts/check-second-run.sh` で 2 回目を流す。2 回目に次のどれかが外れれば失敗にする: link.sh が「変更 0 件」、brew の新規インストールが 0 件、`killall` が走らない、`~/dotfiles` の `git status --porcelain` が空、setup.sh が exit 0 で終わる。master への push で流れたときは、2 回目だけ `DOTFILES_NO_UPDATE=false` にして既存の PC と同じく更新（git fetch と rebase）を通し、それが止まらずに流れたかも確かめる。`make doctor` の結果はログに出すだけで、合否には使わない。同じスクリプトは手元でも流せる（setup.sh をもう一度流すことになる）。
 
 ## 新しい Mac で setup.sh を最後まで流したことはまだ無い
 
