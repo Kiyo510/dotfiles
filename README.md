@@ -20,6 +20,14 @@ dotfiles-sync
 
 `dotfiles-sync` は `zsh/config.zsh` で定義した zsh の関数で、中身は `bash ~/dotfiles/setup.sh`。引数はそのまま setup.sh に渡り、`DOTFILES_PROFILE=work dotfiles-sync` のように前に付けた環境変数も引き継がれる。
 
+2026-11-29 より前の setup.sh で入れた PC は、最新を取り込んだあとに asdf の残りを手で消す。今の setup.sh は go と Go のツールを mise で入れ、Brewfile から asdf と vegeta（mise の go バックエンドで入れる）を外した。ただし `brew bundle` は Brewfile に無いものを消さず、`link.sh` も表から外したリンクを消さないので、asdf・Homebrew の vegeta・`~/.asdf`（古い go の本体とモジュールのキャッシュ）・`~/.tool-versions`（消えた `asdf/.tool-versions` を指すリンク）が残る。mise は `~/.tool-versions` も読むので、次の 3 行で消す。消したあと、新しいシェルで `which go` が `~/.local/share/mise/installs/go/` の下を指せば済んでいる。
+
+```bash
+brew uninstall asdf vegeta
+rm -rf ~/.asdf
+rm -f ~/.tool-versions
+```
+
 何度流しても安全に作ってあり、変える必要が無いものには触らない。最後に `make doctor` が、setup.sh では済ませられず手作業が残っているものだけを一覧で出す（「残っている手作業は make doctor が一覧で出す」の節）。何も残っていなければ「完了」とだけ出る。
 
 ## 対話で聞かれるのは 4 種類で、どれも必要なときにしか出ない
