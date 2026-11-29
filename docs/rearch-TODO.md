@@ -108,7 +108,7 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 - 一時 HOME（鍵なし・gh 未ログイン）で setup.sh の SSH の部分を流すと、`~/.ssh/id_ed25519` ができ、`ssh -T git@github.com` が通る（ユーザーが端末で確かめる。確かめたあと、GitHub に登録した試験用の鍵を消す）
 - 端末でないとき（CI）は今と同じく飛ばし、CI が通る
 
-**進み具合**: 未着手
+**進み具合**: 完了（[903c35d](https://github.com/Kiyo510/dotfiles/commit/903c35d)）。gh の挙動は、書き換える前に cli/cli v2.103.3 のソースで確かめた（`pkg/cmd/auth/shared/login_flow.go:156-205`・`pkg/ssh/ssh_keys.go:51-83`）。鍵は `~/.ssh/id_ed25519`（`ssh-keygen -t ed25519 -C "" -N <パスフレーズ>`）で、パスフレーズは「(Optional)」と 1 回だけ聞く。`~/.ssh/*.pub` が 1 つでもあれば鍵は作らず、登録する鍵を選ばせる。タイトルの既定は「GitHub CLI」。`admin:public_key` を足すのは登録する鍵を選んだときだけ。ログイン済みで流しても止める分岐は無く、警告を出して入れ直す（`login_flow.go:260-261`・`328-330`）が、実際に流しては確かめていない【未検証】。`grep -nE 'ssh-keygen|gh ssh-key add' setup.sh` の 0 件、`bash -n setup.sh`、`make deploy-dry-run` の「変更 0 件」は手元で確認済み。鍵なし・gh 未ログインの一時 HOME で SSH の部分を流す試験（ssh は一時 HOME の鍵だけを使い、ssh-agent は専用、gh は `--insecure-storage`）は、ユーザーが端末で流して `ssh -T` が通った。試験の鍵を GitHub から消したかは確かめていない【未検証】。spec-verifier は、CI・鍵の削除・ログイン済みのときの挙動の 3 点以外を実装済みとした。CI は push 後に確かめる【未検証】
 
 ## Step 6: Alfred の自動設定と移行ガードを消す（個人 PC の移行が済んでから）
 
