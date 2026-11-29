@@ -143,7 +143,7 @@ Step 6 を待たずに進めてよい。
 - `grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` に残った行が、どれも今の書き方の理由を説明している
 - `make check-private` が 0 件
 
-**進み具合**: 未着手
+**進み具合**: 実装中。docs の 2 ファイルを消した（[b14ba3d](https://github.com/Kiyo510/dotfiles/commit/b14ba3d)）。「以前は」のコメントは、経緯だけの 3 行（`link.sh` の VSCode、`setup.sh` の Claude Code とプラグイン）を消した。z の判定の行は理由として書き直した（[8b2c64e](https://github.com/Kiyo510/dotfiles/commit/8b2c64e)）。`grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` は 0 件。`make check-private` は 0 件。`make deploy-dry-run` は「変更 0 件」。「以前の」で始まる `setup.sh:42`（Alfred。Step 6 で消す）と `setup.sh:166`・`scripts/check-second-run.sh:18`（SKIP_BREW_BUNDLE を立てない理由）は、grep の対象外で、今の書き方の理由も含むので残した。残りは README の「`dotfiles-sync` が無い PC は……」の段落。仕事用 PC では `dotfiles-sync` が zsh の関数として定義されていることを確かめた（2026-11-29）。個人 PC はユーザーが未確認なので、確かめてから消す
 
 ## Step 8: mise bootstrap を一時 HOME で試し、移るかを決める（2027 年半ば以降）
 
