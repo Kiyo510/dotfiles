@@ -135,6 +135,7 @@ Step 6 を待たずに進めてよい。
 
 - `docs/sync-TODO.md`・`docs/oneshot-TODO.md` を消す（git の履歴に残る）
 - README から、2026-11-26 より前の setup.sh で入れた PC 向けの注意（「`dotfiles-sync` が無い PC は……」の段落）を消す。仕事用 PC と個人 PC の両方で `dotfiles-sync` が使えることを、先にユーザーが確かめる
+- README から、2026-11-29 より前の setup.sh で入れた PC で asdf の残りを消す段落（「2026-11-29 より前の setup.sh で入れた PC は……」と 3 行のコマンド）を消す。個人 PC で 3 行を流し、`which go` が mise のパスを指すことを、先にユーザーが確かめる
 - setup.sh などのコメントのうち「以前は〜」の経緯だけを書いた行を消す。なぜその書き方をしているかの説明は残す
 
 **完了条件**
