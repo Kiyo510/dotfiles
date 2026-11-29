@@ -271,8 +271,6 @@ brew "trash"
 brew "trash-cli", link: true
 # Extremely fast Python package installer and resolver, written in Rust
 brew "uv"
-# HTTP load testing tool and library
-brew "vegeta"
 # Executes a program periodically, showing output fullscreen
 brew "watch"
 # Internet file retriever
