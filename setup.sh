@@ -326,30 +326,14 @@ else
     echo "Claude Code がないので、プラグインを入れていません（Claude Code を入れてから setup.sh を流し直す）" >&2
 fi
 
-# Node は mise で入れる（config/mise/config.toml を link.sh が ~/.config/mise/config.toml にリンクしている）。
+# Node・python・go と Go のツールは mise で入れる（config/mise/config.toml を link.sh が ~/.config/mise/config.toml にリンクしている）。
 # mise install は入っている版を入れ直さないので、2 回目以降は何もしない
 if command -v mise >/dev/null 2>&1; then
     if ! mise install; then
         echo "mise install が失敗しました。止めずに進めます（mise install で流し直す）" >&2
     fi
 else
-    echo "mise がないので Node を入れていません（brew bundle で mise を入れてから setup.sh を流し直す）" >&2
-fi
-
-# Go は asdf で入れる。版は ~/.tool-versions（asdf/.tool-versions へのリンク）の golang の 1 行で決まる。
-# asdf plugin add は入っていれば何もせず、asdf install も入っている版を入れ直さない。
-# asdf install は今いるディレクトリから上へ .tool-versions を探すので、~ で流す。
-# sync.sh は source すると $0 が setup.sh になり go_tool.txt を見失うので、別のプロセスで流す
-if command -v asdf >/dev/null 2>&1; then
-    if asdf plugin add golang && (cd "$HOME" && asdf install); then
-        if ! bash "$PROJECT_ROOT/asdf/go/sync.sh"; then
-            echo "asdf/go/sync.sh が失敗しました。止めずに進めます（bash $PROJECT_ROOT/asdf/go/sync.sh で流し直す）" >&2
-        fi
-    else
-        echo "asdf で go を入れられなかったので、Go のツールを入れていません（cd ~ && asdf install を直してから setup.sh を流し直す）" >&2
-    fi
-else
-    echo "asdf がないので Go と Go のツールを入れていません（brew bundle で asdf を入れてから setup.sh を流し直す）" >&2
+    echo "mise がないので Node・python・go と Go のツールを入れていません（brew bundle で mise を入れてから setup.sh を流し直す）" >&2
 fi
 
 cd "$PROJECT_ROOT"

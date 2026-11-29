@@ -1,8 +1,13 @@
 [tools]
 node = "24.17.0"
-# 以前は ~/.tool-versions の python の行を mise が読んでいた。~/.tool-versions は asdf の go だけにしたので、ここに書く
 python = "3.12.16"
+go = "1.26.11"
+# Go のツール。版を固定しているので、mise install は 2 回目以降何もしない。上げるときは mise outdated --bump で見て、ここを直す
+"go:github.com/air-verse/air" = "1.67.4"
+"go:github.com/go-delve/delve/cmd/dlv" = "1.27.2"
+"go:github.com/reviewdog/reviewdog/cmd/reviewdog" = "0.21.3"
+"go:github.com/tsenart/vegeta/v12" = "12.13.0"
 
-[settings]
-# go は asdf で管理するため mise からは完全に無視させる
-disable_tools = ["go"]
+[env]
+# go.mod の toolchain 行で別の go を取りに行かず、mise が選んだ go を使わせる（mise 公式の Go のページの推奨）
+GOTOOLCHAIN = "local"

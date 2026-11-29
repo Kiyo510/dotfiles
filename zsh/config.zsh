@@ -149,14 +149,6 @@ ulimit -n 8096
 # rust
 export PATH=$HOME/.cargo/bin:$PATH
 
-# asdf (0.16+ / Go版リライト。asdf.sh は廃止されたため shims を PATH に追加する方式へ変更)
-# go のバージョン管理は asdf に任せる（node/pnpm/python は mise が管理。mise側は disable_tools=["go"]）
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
-
-# gRPC (asdf-golang で入れた go 製CLIの bin を PATH へ。未インストール版だと asdf where が失敗するためガード)
-golang_path="$(asdf where golang 2>/dev/null)/packages/bin"
-[ -d "$golang_path" ] && export PATH="$PATH:$golang_path"
-
 # mise
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
