@@ -247,31 +247,21 @@ ensure_ssh_config() {
     echo "$SSH_CONFIG の Host github.com に書き足しました: ${missing[*]}"
 }
 
-# gh で公開鍵を GitHub に登録する。未ログインならブラウザで admin:public_key 付きでログインし、
-# ログイン済みで admin:public_key が無ければ refresh で足す。途中でやめたら 1 を返す
-register_ssh_key() {
-    if ! command -v gh >/dev/null 2>&1; then
-        echo "gh がないので公開鍵を GitHub に登録できません" >&2
-        return 1
-    fi
-    if ! gh auth status -h github.com >/dev/null 2>&1; then
-        gh auth login -h github.com --web -s admin:public_key -p ssh --skip-ssh-key || return 1
-    elif ! gh auth status -h github.com 2>&1 | grep -q 'admin:public_key'; then
-        gh auth refresh -h github.com -s admin:public_key || return 1
-    fi
-    gh ssh-key add "$SSH_KEY.pub" --title "$(hostname -s)" --type authentication || return 1
-}
-
-# 鍵が無ければパスフレーズ付きで作り、キーチェーンに入れ、~/.ssh/config を整え、GitHub に登録する。
+# SSH 鍵の作成と GitHub への登録は gh auth login -p ssh に任せる。gh は ~/.ssh に *.pub が無ければ ~/.ssh/id_ed25519 を作るかを聞き
+# （パスフレーズは任意）、あればどれを登録するかを聞いたうえで、admin:public_key 付きでブラウザでログインして登録する。
+# ログイン済みでも流せる（同じアカウントなら入れ直すだけ）。鍵の作成と登録を聞くのは端末のときだけ。
+# gh はキーチェーンにパスフレーズを入れないので、鍵があれば ssh-add --apple-use-keychain で入れる。
 # 失敗しても setup.sh は止めない（呼び出し側で知らせる）。set -e は if の中の関数では効かないので、1 つずつ確かめる
 setup_github_ssh() {
     ensure_ssh_config || return 1
-    if [ ! -e "$SSH_KEY" ]; then
-        echo "SSH 鍵 $SSH_KEY を作ります。パスフレーズを入れてください"
-        ssh-keygen -t ed25519 -f "$SSH_KEY" || return 1
+    if ! command -v gh >/dev/null 2>&1; then
+        echo "gh がないので SSH 鍵を作れず、GitHub にも登録できません" >&2
+        return 1
     fi
-    ssh-add --apple-use-keychain "$SSH_KEY" || return 1
-    register_ssh_key || return 1
+    gh auth login -h github.com --web -p ssh || return 1
+    if [ -e "$SSH_KEY" ]; then
+        ssh-add --apple-use-keychain "$SSH_KEY" || return 1
+    fi
 }
 
 # SSH が通らず端末のときだけ鍵を作って登録する。端末でない（CI など）ときは飛ばす
