@@ -1,6 +1,6 @@
 # dotfiles を「インストーラ 1 本・パッケージ一覧 1 つ・リンク表 1 つ」に絞る
 
-今の型（Brewfile＋mise＋自前のリンク表＋setup.sh）は残し、複雑さの原因を外して setup.sh を 513 行（2026-11-28 時点）から 250 行前後に減らす。chezmoi・nix-darwin には乗り換えない。2026-11-28 の調査（公開されている dotfiles、chezmoi と mise の公式ドキュメント、比較記事）で決めた。
+今の型（Brewfile＋mise＋自前のリンク表＋setup.sh）は残し、複雑さの原因を外して setup.sh を 513 行（2026-11-28 時点）から減らす。当初の目安は 250 行前後だったが、Step 6 を終えた時点で 359 行、残りの削減は Step 9 の移行ガード（約 36 行）だけで、全段階を終えても 320 行前後になる見込み【推論: `wc -l setup.sh` と移行ガードの行数から】。chezmoi・nix-darwin には乗り換えない。2026-11-28 の調査（公開されている dotfiles、chezmoi と mise の公式ドキュメント、比較記事）で決めた。
 
 ## 決定事項: 道具は替えず、複雑さの原因を 3 つ外す
 
@@ -11,7 +11,7 @@
 | 3 | asdf をやめ、go と Go のツールを mise に移す | mise は `core:go` と go バックエンド（`"go:<モジュール>" = "<版>"`）を持つ。管理する道具が 1 つ減る |
 | 4 | Alfred は dotfiles で扱わず、Sync folder もやめる（cask で入れるだけ）。移行ガードだけは、古い個人 PC を片付けるまで残す | 2026-11-29 に決めた。Alfred 公式の Mac 間の同期は Sync folder だけで、2 台とも Powerpack が要る。公式ヘルプには macOS 27 で Google Drive などが `Alfred.alfredpreferences` を tar にまとめる注記がある。有名な dotfiles（mathiasbynens・holman・thoughtbot・paulirish・driesvints）はどれも Alfred を扱っていない。git で管理していた設定はウェブ検索・見た目・ブックマーク・テーマの 4 種類だけで、新しい Mac で手で設定し直せる量。移行ガードは、Alfred の設定が `~/dotfiles/alfred` を指したままの古い個人 PC を pull から守るために要る |
 | 5 | `mise bootstrap`／`mise dotfiles` には今は移らず、2027 年半ばに一時 HOME で試す | 正式版になって間もない（2026-07。第三者のブログのみ）。cask・mas の状態を mise が独自に持つ、置き換えたファイルを退避しない、などの不安が残る |
-| 6 | push は全段階が終わってから、ユーザーの指示で行う。push の前に `make check-private` を 0 件で通す | CLAUDE.md の Git 運用と、前の作業（`docs/sync-TODO.md`）の決定に合わせる |
+| 6 | push はユーザーの指示で行う。段階ごとに push して CI を確かめるので、全段階の終わりは待たない。push の前に `make check-private` を 0 件で通す | CLAUDE.md の Git 運用に合わせる。段階ごとに CI で確かめるほうが、壊れた段階を絞りやすい |
 
 各段階で README の該当箇所も同じコミットで直す（setup.sh の手順・止まる場面・ローカルファイルの表）。
 
@@ -127,10 +127,10 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 - `grep -rn -i 'sync folder\|alfred-sync-folder\|CloudStorage' setup.sh scripts/ README.md` が 0 件
 - `grep -n -i alfred setup.sh` が、`ALFRED_DIR`・`alfred_uses_dotfiles`・`stop_for_alfred` と pull の前の確かめの行だけ
 - `make doctor` が Alfred の行を出さない
-- `bash -n setup.sh scripts/doctor.sh` が通り、`make deploy-dry-run` が「変更 0 件」
+- `bash -n setup.sh && bash -n scripts/doctor.sh` が通り、`make deploy-dry-run` が「変更 0 件」
 - CI が通る
 
-**進み具合**: 完了（[02e8d55](https://github.com/Kiyo510/dotfiles/commit/02e8d55)）。次のことは手元で確認済み。完了条件の grep は 0 件。`grep -n -i alfred setup.sh` に出るのは `ALFRED_DIR` と移行ガードの行だけ。`make doctor` は「完了」だけを出し、`bash -n setup.sh scripts/doctor.sh` は通り、`make deploy-dry-run` は「変更 0 件」。一時 HOME で Alfred の設定を `~/dotfiles/alfred` へのリンクにすると、移行ガードは写しを取り、標準の場所へ写す新しい案内を出して exit 1 で止まった。spec-verifier は CI 以外を実装済みとした。master への push（[31e56d2](https://github.com/Kiyo510/dotfiles/commit/31e56d2)）で流れた [macos #46237588104](https://github.com/Kiyo510/dotfiles/actions/runs/46237588104) で通り、`check-second-run.sh` は 6 項目すべて OK だった。ログに出る Alfred は brew がアプリを入れる行（`Installing alfred`・`Using alfred`）だけ。仕事用 PC の Alfred は、まだ Google ドライブの Sync folder を使っているはず【推論: setup.sh がこれまで Google ドライブに向けてきたため】。同期をやめるなら、ユーザーが公式の同期の解除の手順で標準の場所へ戻す
+**進み具合**: 完了（[02e8d55](https://github.com/Kiyo510/dotfiles/commit/02e8d55)）。手元では、完了条件の grep が 0 件で、`grep -n -i alfred setup.sh` に出るのは `ALFRED_DIR` と移行ガードの行だけだった。`make doctor` は「完了」だけを出し、`make deploy-dry-run` は「変更 0 件」。この PC は `~/.config/dotfiles/alfred-sync-folder` が `local` で、変更前の doctor.sh も Alfred を確かめないため、`make doctor` では前後を見分けられない。前後の違いは CI で見え、変更前の [macos #46236774190](https://github.com/Kiyo510/dotfiles/actions/runs/46236774190) のログには Sync folder の案内と doctor の Alfred の行が出ていた。構文の確かめは、コミットのときに `bash -n setup.sh scripts/doctor.sh` で流していた。この形では bash は 1 つ目しか読まず、2 つ目は位置パラメータになるので、doctor.sh は確かめていなかった。2026-11-29 に `bash -n setup.sh && bash -n scripts/doctor.sh` で流し直し、どちらも通った。一時 HOME で Alfred の設定を `~/dotfiles/alfred` へのリンクにすると、移行ガードは写しを取り、標準の場所へ写す新しい案内を出して exit 1 で止まった。spec-verifier の判定は NEEDS_INPUT で、判断できないとしたのは `bash -n`（出力が空だった）と CI の 2 点。`bash -n` は照合のあと手元で流し直し、照合し直さずにコミットした。CI は master への push（[31e56d2](https://github.com/Kiyo510/dotfiles/commit/31e56d2)）で流れた [macos #46237588104](https://github.com/Kiyo510/dotfiles/actions/runs/46237588104) で通り、`check-second-run.sh` は 6 項目すべて OK だった。ログに出る Alfred は、1 回目の `Installing alfred` と、2 回目に入れ済みを示す `Using alfred` だけ。仕事用 PC の Alfred は同期の解除が要らない。`~/.config/dotfiles/alfred-sync-folder` が `local` で、`com.runningwithcrayons.Alfred-Preferences` に `syncfolder` が無く、標準の場所を使っている（2026-11-29 に確認）。旧 setup.sh も `local` なら何もせず戻っていた（[02e8d55](https://github.com/Kiyo510/dotfiles/commit/02e8d55) の親の `setup.sh` 416〜419 行）。個人 PC の Alfred が Sync folder を使っているかは【未検証】
 
 ## Step 7: 完了済みの設計ログと、README の移行期の記述を消す
 
@@ -147,11 +147,11 @@ Step 6 を待たずに進めてよい。
 - `grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` に残った行が、どれも今の書き方の理由を説明している
 - `make check-private` が 0 件
 
-**進み具合**: 実装中。docs の 2 ファイルを消した（[b14ba3d](https://github.com/Kiyo510/dotfiles/commit/b14ba3d)）。「以前は」のコメントは、経緯だけの 3 行（`link.sh` の VSCode、`setup.sh` の Claude Code とプラグイン）を消した。z の判定の行は理由として書き直した（[8b2c64e](https://github.com/Kiyo510/dotfiles/commit/8b2c64e)）。`grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` は 0 件。`make check-private` は 0 件。`make deploy-dry-run` は「変更 0 件」。「以前の」で始まる `setup.sh:42`（Alfred の移行ガード。Step 9 で消す）と `setup.sh:166`・`scripts/check-second-run.sh:18`（SKIP_BREW_BUNDLE を立てない理由）は、grep の対象外で、今の書き方の理由も含むので残した。残りは README の「`dotfiles-sync` が無い PC は……」の段落。仕事用 PC では `dotfiles-sync` が zsh の関数として定義されていることを確かめた（2026-11-29）。個人 PC はユーザーが未確認なので、確かめてから消す。ここまでの変更は master への push（[62b1422](https://github.com/Kiyo510/dotfiles/commit/62b1422)）で流れた [macos #46220778401](https://github.com/Kiyo510/dotfiles/actions/runs/46220778401) で通り、`check-second-run.sh` は 6 項目すべて OK だった。CI の結果を書いた [29c324a](https://github.com/Kiyo510/dotfiles/commit/29c324a) の push で流れた [macos #46225932620](https://github.com/Kiyo510/dotfiles/actions/runs/46225932620) も、6 項目すべて OK で通った
+**進み具合**: 実装中。docs の 2 ファイルを消した（[b14ba3d](https://github.com/Kiyo510/dotfiles/commit/b14ba3d)）。「以前は」のコメントは、経緯だけの 3 行（`link.sh` の VSCode、`setup.sh` の Claude Code とプラグイン）を消した。z の判定の行は理由として書き直した（[8b2c64e](https://github.com/Kiyo510/dotfiles/commit/8b2c64e)）。`grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` は 0 件。`make check-private` は 0 件。`make deploy-dry-run` は「変更 0 件」。「以前の」で始まる `setup.sh:42`（Alfred の移行ガード。Step 9 で消す）と `setup.sh:165`・`scripts/check-second-run.sh:18`（SKIP_BREW_BUNDLE を立てない理由）は、grep の対象外で、今の書き方の理由も含むので残した。残りは README の「`dotfiles-sync` が無い PC は……」の段落。仕事用 PC では `dotfiles-sync` が zsh の関数として定義されていることを確かめた（2026-11-29）。個人 PC はユーザーが未確認なので、確かめてから消す。ここまでの変更は master への push（[62b1422](https://github.com/Kiyo510/dotfiles/commit/62b1422)）で流れた [macos #46220778401](https://github.com/Kiyo510/dotfiles/actions/runs/46220778401) で通り、`check-second-run.sh` は 6 項目すべて OK だった。CI の結果を書いた [29c324a](https://github.com/Kiyo510/dotfiles/commit/29c324a) の push で流れた [macos #46225932620](https://github.com/Kiyo510/dotfiles/actions/runs/46225932620) も、6 項目すべて OK で通った
 
 ## Step 8: mise bootstrap を一時 HOME で試し、移るかを決める（2027 年半ば以降）
 
-コミットを伴わない調査の段階。Step 1〜7 を済ませた状態の Brewfile・`link.sh` の表・`macos/defaults.sh`・mise の設定を、`[bootstrap.packages]`・`[dotfiles]`（`~/.claude` は `symlink-each`）・`[bootstrap.settings.macos.*]`・`MISE_ENV=work` の `config.work.toml` に写し、一時 HOME で `mise bootstrap --dry-run` と `mise bootstrap` を流す。
+コミットを伴わない調査の段階。Step 1〜7 を済ませた状態の Brewfile・`link.sh` の表・`zsh/macos_defaults.sh`・mise の設定を、`[bootstrap.packages]`・`[dotfiles]`（`~/.claude` は `symlink-each`）・`[bootstrap.settings.macos.*]`・`MISE_ENV=work` の `config.work.toml` に写し、一時 HOME で `mise bootstrap --dry-run` と `mise bootstrap` を流す。
 
 確かめること:
 
@@ -168,13 +168,14 @@ Step 6 を待たずに進めてよい。
 
 ## Step 9: Alfred の移行ガードを消す（古い個人 PC を片付けてから）
 
-着手の条件: 古い個人 PC で Alfred の設定が `~/dotfiles/alfred` を指していない（setup.sh が移行ガードで止まらない）か、古い個人 PC を使わなくなった。
+着手の条件: 古い個人 PC で Alfred の設定が `~/dotfiles/alfred` を指していない（setup.sh が移行ガードで止まらない）か、古い個人 PC を使わなくなった。あわせて Step 7 が済んでいる（README の「`dotfiles-sync` が無い PC は……」の段落は「pull の前に Alfred の写しを取る」と書いていて、移行ガードを消すと事実と合わなくなるため）。
 
 消すもの: `setup.sh` の `ALFRED_DIR`・`alfred_uses_dotfiles`・`stop_for_alfred` と pull の前の確かめ、README の「止まる場面」の表の Alfred の行。`.gitignore` の `alfred/` は残す。
 
 **完了条件**
 
 - `grep -ci alfred setup.sh` が 0
+- `grep -n -i alfred README.md` に出るのが、Homebrew で入れるだけと書いた行だけ
 - CI が通る
 
 **進み具合**: 未着手（古い個人 PC の片付け待ち）
@@ -186,7 +187,7 @@ Step 6 を待たずに進めてよい。
 | 項目 | 確かめ方 |
 |---|---|
 | Step 5 の試験で GitHub に登録した SSH 鍵を消したか | GitHub の Settings > SSH and GPG keys に試験の鍵（タイトル「GitHub CLI」）が残っていないか見る |
-| 仕事用 PC の Alfred が、まだ Google ドライブの Sync folder を使っていないか | Alfred の Preferences > Advanced で同期先を見る。使っていれば、README の「止まる場面」の表にある公式の同期の解除の手順で標準の場所へ戻す |
+| 個人 PC の Alfred が Sync folder を使っていないか（仕事用 PC は使っていないことを確認済み） | 個人 PC で Alfred の Preferences > Advanced の同期先を見るか、`defaults read com.runningwithcrayons.Alfred-Preferences syncfolder` が「does not exist」になるかを見る。使っていれば、README の「止まる場面」の表にある公式の同期の解除の手順で標準の場所へ戻す |
 | gh にログイン済みのまま `gh auth login` し直したときの挙動 | cli/cli v2.103.3 のソースで「警告を出して進む」と読んだだけで、流していない。次に新しい Mac で setup.sh を流したときに確かめる |
 | 個人 PC が private repo を https で使っていないか（Step 3） | 個人 PC で `git config --get-regexp '^url\.'` を見る |
 | Docker が `compinit` を足し直さないか（Step 1） | Docker Desktop を更新したあと、`grep -c compinit ~/.zshrc` が 1 のままか見る |
