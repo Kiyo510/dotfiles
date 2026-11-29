@@ -53,9 +53,9 @@ DOTFILES_PROFILE=work /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.c
 
 master 以外のブランチにいるときは、作業中とみなして pull せずに先へ進む。push していないコミットは `--rebase` で載せ直す。
 
-止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`・外部スキル・Go のツールの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗しても、`.gitconfig` は取得を https のまま行い push だけを ssh にするので、submodule（Alacritty のテーマと tmux-resurrect）や tap の clone は落ちない。登録は、端末で setup.sh を流し直すと続きから行う。
+止まらずに先へ進むものもある。`brew bundle` で入らないもの、SSH 鍵の登録の失敗、`mise install`（Go のツールを含む）・外部スキルの失敗、VSCode の拡張が入らないとき、Alfred の Sync folder を決められないときで、どれも標準エラーに出して次へ進む。SSH 鍵の登録に失敗しても、`.gitconfig` は取得を https のまま行い push だけを ssh にするので、submodule（Alacritty のテーマと tmux-resurrect）や tap の clone は落ちない。登録は、端末で setup.sh を流し直すと続きから行う。
 
-## setup.sh は次の 14 の手順を上から順に流す
+## setup.sh は次の 13 の手順を上から順に流す
 
 上から順に次を行う。
 
@@ -67,12 +67,11 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 6. Claude Code の `~/.claude/settings.json` を、無いときだけ生成する。既にあれば差分を表示するだけ（「Claude Code の settings.json は生成物」の節）
 7. SSH 鍵の作成と GitHub への登録（`ssh -T git@github.com` が通らず、端末のときだけ）。`~/.ssh/id_ed25519`（ed25519・パスフレーズ付き）を作り、`ssh-add --apple-use-keychain` でキーチェーンに入れ、`~/.ssh/config` の `Host github.com` に足りない行を書き足し、`gh ssh-key add` で登録する
 8. submodule を取る
-9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node と python を入れる（版は `config/mise/config.toml`）
-10. asdf で go を入れ（版は `asdf/.tool-versions`。`~/.tool-versions` にリンクする）、`asdf/go/sync.sh` で Go のツールを `go install <ツール>@latest` で入れる。Go のツールは毎回流し、更新も兼ねる
-11. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
-12. Alfred の Sync folder を Google Drive に向ける。`~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、`prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上あるときは、Alfred の設定画面で指定する手順を出して進む。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい。Powerpack が無く同期しない Mac では、このファイルに `local` と書くと何もしない
-13. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
-14. `make doctor`
+9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node・python・go と Go のツールを入れる（版はすべて `config/mise/config.toml` に固定して書く。入っている版は入れ直さないので、2 回目以降は何もしない。Go のツールを上げるときは `mise outdated --bump` で新しい版を見て、`config/mise/config.toml` を直す）
+10. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
+11. Alfred の Sync folder を Google Drive に向ける。`~/.config/dotfiles/alfred-sync-folder` にパスがあればそれを、無ければ `~/Library/CloudStorage/*/` の下（4 階層まで）で見つかった `Alfred.alfredpreferences` を使い、`prefs.json` の `current` をそこへ向ける（Alfred が動いていれば止めて書き換え、起動し直す）。見つからない・2 個以上あるときは、Alfred の設定画面で指定する手順を出して進む。2 個以上あるときは、使うパスを `~/.config/dotfiles/alfred-sync-folder` に 1 行で書いて流し直してもよい。Powerpack が無く同期しない Mac では、このファイルに `local` と書くと何もしない
+12. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
+13. `make doctor`
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
 

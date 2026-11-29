@@ -19,8 +19,6 @@ brew "tree"
 brew "ansible"
 # Codec library for encoding and decoding AV1 video streams
 brew "aom"
-# Extendable version manager with support for Ruby, Node.js, Erlang & more
-brew "asdf"
 # Macro processing language
 brew "m4"
 # Automatic configure script builder
@@ -191,7 +189,7 @@ brew "luv"
 brew "mas"
 # CLI for Mermaid library
 brew "mermaid-cli"
-# Polyglot runtime manager (asdf rust clone)
+# Polyglot runtime manager
 brew "mise"
 # Simple tool to make locally trusted development certificates
 brew "mkcert"

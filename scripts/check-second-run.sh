@@ -11,7 +11,7 @@
 #   3. killall が走らない（macOS の設定を書いていない）
 #   4. ~/dotfiles の git status --porcelain が空
 #   5. DOTFILES_NO_UPDATE が true でなければ、更新（git fetch と rebase）が流れて止まらなかった
-# 判定に入れないもの: Go のツール（go install <ツール>@latest は毎回流す）、make doctor の結果（ログに出すだけ）、
+# 判定に入れないもの: make doctor の結果（ログに出すだけ）、
 # ~/.ssh/known_hosts（ssh -T の accept-new が 1 回目に github.com を書く。2 回目は既にあるので書かない）
 #
 # 2 回目は SKIP_BREW_BUNDLE を外して brew bundle を必ず流す。SKIP_BREW_BUNDLE=true が残っていると brew bundle が飛ばされ、
