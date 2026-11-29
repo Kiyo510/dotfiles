@@ -10,6 +10,10 @@
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
+流す前に、App Store へのサインインと、Google ドライブのアプリの導入とサインインを済ませておく。Brewfile の `mas` の行（Keynote・Numbers・Pages・QREncoder・Xcode）は、App Store にサインインしていないと入らない。Alfred の Sync folder は Google ドライブの中にあるが、Google ドライブのアプリは Brewfile に入れていないので、手で入れる。どちらも後からでよく、済ませてから `dotfiles-sync` を流し直せば続きから入る。
+
+個人 PC ではプロファイルの確認に `y`（personal）と答える。SSH 鍵は gh が作って登録するので、「Generate a new SSH key」に Yes と答え、ブラウザで GitHub にログインする（「対話で聞かれるのは 4 種類」の節）。新しい Mac では、最後の `make doctor` に SKK の辞書・Alfred の Sync folder（Google ドライブと Alfred の Powerpack が要る）・`brew bundle check` で入っていないものが残りやすい。案内に従って直し、`dotfiles-sync` を流し直す。
+
 既存の PC は、どのディレクトリからでも `dotfiles-sync` を打つ（`~/dotfiles` で `make setup` を打っても同じ）。setup.sh が `git pull --rebase` で最新を取り込み、足りないものだけを入れる。
 
 `dotfiles-sync` が無い PC（2026-11-26 より前の setup.sh で入れた PC）は、1 回目だけ上のワンライナーを流す。`make setup` は手元の古い setup.sh を流し、古い版は確かめ無しに `git stash` してから pull するので、Alfred の設定を写し無しで失うことがある。ワンライナーなら最新の setup.sh が、pull の前に Alfred の写しを取る
