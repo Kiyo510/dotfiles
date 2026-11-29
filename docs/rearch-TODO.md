@@ -178,3 +178,15 @@ Step 6 を待たずに進めてよい。
 - CI が通る
 
 **進み具合**: 未着手（古い個人 PC の片付け待ち）
+
+## 段階の外の確かめ残し: 5 点が【未検証】のまま
+
+2026-11-29 に残りの TODO を洗い出したときの一覧。どれもコミットを伴わない確認で、結果が分かったらこの表から消す（問題が見つかったら段階を足す）。上の 2 点は手元ですぐ確かめられる。
+
+| 項目 | 確かめ方 |
+|---|---|
+| Step 5 の試験で GitHub に登録した SSH 鍵を消したか | GitHub の Settings > SSH and GPG keys に試験の鍵（タイトル「GitHub CLI」）が残っていないか見る |
+| 仕事用 PC の Alfred が、まだ Google ドライブの Sync folder を使っていないか | Alfred の Preferences > Advanced で同期先を見る。使っていれば、README の「止まる場面」の表にある公式の同期の解除の手順で標準の場所へ戻す |
+| gh にログイン済みのまま `gh auth login` し直したときの挙動 | cli/cli v2.103.3 のソースで「警告を出して進む」と読んだだけで、流していない。次に新しい Mac で setup.sh を流したときに確かめる |
+| 個人 PC が private repo を https で使っていないか（Step 3） | 個人 PC で `git config --get-regexp '^url\.'` を見る |
+| Docker が `compinit` を足し直さないか（Step 1） | Docker Desktop を更新したあと、`grep -c compinit ~/.zshrc` が 1 のままか見る |
