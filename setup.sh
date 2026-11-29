@@ -287,7 +287,6 @@ fi
 # Claude Code は公式が推奨するネイティブインストーラで入れる（https://code.claude.com/docs/en/setup）。
 # ~/.local/bin/claude に入り、自動で更新される。PATH は zsh/config.zsh が通す。インストーラはシェルの設定ファイルを書き換えない。
 # 入っていれば飛ばす（インストーラは入っていても毎回取り直すため）。curl が落ちても bash は空の入力で成功するので pipefail で拾う。
-# 以前は Brewfile の npm で入れていた
 if [ -x "$HOME/.local/bin/claude" ]; then
     echo "Claude Code は入っているので飛ばします"
 elif ! (set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash); then
@@ -300,7 +299,6 @@ fi
 # extraKnownMarketplaces にも書き込むので、claude/settings.base.json にも同じものを置き、make claude-settings で消えないようにする。
 # GitHub は https で取る。CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 で ssh を選ばせない（鍵を GitHub に登録する前の新しい Mac や CI では、
 # ssh だと clone が落ちる）。
-# 以前は npx skills（vercel-labs/skills）で ~/.claude/skills にコピーしていた
 add_claude_plugin() {
     local repo="$1" plugin="$2"
     if ! CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 "$HOME/.local/bin/claude" plugin marketplace add "$repo" --scope user </dev/null ||
@@ -439,7 +437,7 @@ setup_alfred_sync
 source "$PROJECT_ROOT/zsh/macos_defaults.sh"
 
 # install z。z は zsh の関数なので bash の command -v では見えない。~/z の有無で判定する
-# （以前は command -v z で判定していたので、2 回目に git clone が「既にある」で失敗し、set -e で止まっていた）
+# （command -v z で判定すると、2 回目に git clone が「既にある」で失敗し、set -e で止まる）
 if [ ! -d "$HOME/z" ]; then
     echo 'install z..'
     cd "$HOME"
