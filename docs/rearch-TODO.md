@@ -94,7 +94,7 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 - 新しいシェルで `which go` が mise のパス、`go version` が 1.26.11、`which air dlv reviewdog vegeta` がすべて見つかる
 - CI が通る。版を固定したなら、`check-second-run.sh` の Go のツールの除外も外して通る
 
-**進み具合**: 未着手
+**進み具合**: 完了（[a62d7e6](https://github.com/Kiyo510/dotfiles/commit/a62d7e6)）。Go のツールの版は固定に決めた（air 1.67.4・dlv 1.27.2・reviewdog 0.21.3・vegeta 12.13.0。上げるときは `mise outdated --bump` で見て `config/mise/config.toml` を直す）。`check-second-run.sh` の Go のツールの除外も外した。vegeta は `go_tool.txt` の旧パス `github.com/tsenart/vegeta` だと v12.7.0+incompatible で止まるので、メジャー版のパス `github.com/tsenart/vegeta/v12` で書いた。次のことは手元で確認済み。asdf の grep は `git/ignore` だけを出す。`~/.tool-versions` のリンクは消した。新しいログインシェル（`env -i ... zsh -l -i -c`）で go・air・dlv・reviewdog・vegeta がすべて `~/.local/share/mise/installs` の下に見つかり、`go version` は 1.26.11、`GOTOOLCHAIN=local`。`mise install` の 2 回目は「installed 0 tools」で、`make deploy-dry-run` は「変更 0 件」。spec-verifier は CI 以外を実装済みとした。CI は push 後に確かめる【未検証】。CI の 1 回目は Go のツールをソースからビルドするので、手元では 2 分あまりかかった。`Brewfile` にも `brew "vegeta"` が残っていて二重に入る（PATH は mise が先）。どちらかに寄せるかは決めていない
 
 ## Step 5: SSH 鍵の作成と登録を gh に任せる
 
@@ -117,7 +117,7 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 消すもの:
 
 - `setup.sh:42-71`（`alfred_uses_dotfiles`・`stop_for_alfred`）、`79-81`（pull の前の確かめ）、`377-481`（Sync folder を探して `prefs.json` を書き換える処理）
-- README の「止まる場面」の表の Alfred の行と、手順 12
+- README の「止まる場面」の表の Alfred の行と、手順 11（Alfred の Sync folder を Google Drive に向ける）
 
 残すもの: `scripts/doctor.sh` の Alfred の確かめ（案内だけを出す）と、`.gitignore` の `alfred/`（古い作業ツリーに残ったフォルダを commit しないため）。
 
