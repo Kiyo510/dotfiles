@@ -130,7 +130,7 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 - `bash -n setup.sh scripts/doctor.sh` が通り、`make deploy-dry-run` が「変更 0 件」
 - CI が通る
 
-**進み具合**: 完了（[02e8d55](https://github.com/Kiyo510/dotfiles/commit/02e8d55)）。次のことは手元で確認済み。完了条件の grep は 0 件。`grep -n -i alfred setup.sh` に出るのは `ALFRED_DIR` と移行ガードの行だけ。`make doctor` は「完了」だけを出し、`bash -n setup.sh scripts/doctor.sh` は通り、`make deploy-dry-run` は「変更 0 件」。一時 HOME で Alfred の設定を `~/dotfiles/alfred` へのリンクにすると、移行ガードは写しを取り、標準の場所へ写す新しい案内を出して exit 1 で止まった。spec-verifier は CI 以外を実装済みとした。CI は push 後に確かめる【未検証】。仕事用 PC の Alfred は、まだ Google ドライブの Sync folder を使っているはず【推論: setup.sh がこれまで Google ドライブに向けてきたため】。同期をやめるなら、ユーザーが公式の同期の解除の手順で標準の場所へ戻す
+**進み具合**: 完了（[02e8d55](https://github.com/Kiyo510/dotfiles/commit/02e8d55)）。次のことは手元で確認済み。完了条件の grep は 0 件。`grep -n -i alfred setup.sh` に出るのは `ALFRED_DIR` と移行ガードの行だけ。`make doctor` は「完了」だけを出し、`bash -n setup.sh scripts/doctor.sh` は通り、`make deploy-dry-run` は「変更 0 件」。一時 HOME で Alfred の設定を `~/dotfiles/alfred` へのリンクにすると、移行ガードは写しを取り、標準の場所へ写す新しい案内を出して exit 1 で止まった。spec-verifier は CI 以外を実装済みとした。master への push（[31e56d2](https://github.com/Kiyo510/dotfiles/commit/31e56d2)）で流れた [macos #46237588104](https://github.com/Kiyo510/dotfiles/actions/runs/46237588104) で通り、`check-second-run.sh` は 6 項目すべて OK だった。ログに出る Alfred は brew がアプリを入れる行（`Installing alfred`・`Using alfred`）だけ。仕事用 PC の Alfred は、まだ Google ドライブの Sync folder を使っているはず【推論: setup.sh がこれまで Google ドライブに向けてきたため】。同期をやめるなら、ユーザーが公式の同期の解除の手順で標準の場所へ戻す
 
 ## Step 7: 完了済みの設計ログと、README の移行期の記述を消す
 
