@@ -11,6 +11,11 @@ prompt_end() {
     CURRENT_BG=''
 }
 
+# 端末の設定を固定し、コマンドが端末を崩したまま終わっても、次のプロンプトで戻す。
+# 端末付きの docker compose exec を並列に流すと（Taskfile の deps など）、あとから終わったほうが崩れた設定に戻し、
+# 改行が階段状になる。zsh は echo と icanon は戻すが、改行の変換（opost）は戻さない。stty で設定を変えたいときは ttyctl -u で外す
+ttyctl -f
+
 # Z
 . ~/z/z.sh
 
