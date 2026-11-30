@@ -26,6 +26,8 @@ dotfiles-sync
 
 2026-11-29 より前の setup.sh で入れた PC は、最新を取り込んだあとに asdf の残りを手で消す。今の setup.sh は go と Go のツールを mise で入れ、Brewfile から asdf と vegeta（mise の go バックエンドで入れる）を外した。ただし `brew bundle` は Brewfile に無いものを消さず、`link.sh` も表から外したリンクを消さないので、asdf・Homebrew の vegeta・`~/.asdf`（古い go の本体とモジュールのキャッシュ）・`~/.tool-versions`（消えた `asdf/.tool-versions` を指すリンク）が残る。mise は `~/.tool-versions` も読むので、次の 3 行で消す。消したあと、新しいシェルで `which go` が `~/.local/share/mise/installs/go/` の下を指せば済んでいる。
 
+`asdf local` で各リポジトリに置いた `.tool-versions` も残り、mise はそれを読んで、入っていない版ごとに `mise WARN  missing: go@…` を出し続ける（`git/ignore` で git から外しているので、`git status` には出ない）。`find ~/develop -maxdepth 4 -name .tool-versions` で探し、`git ls-files .tool-versions` が何も出さない（リポジトリが管理していない）ものは消す。リポジトリが管理しているものは消さず、`mise install` でその版を入れる。
+
 ```bash
 brew uninstall asdf vegeta
 rm -rf ~/.asdf
