@@ -147,7 +147,7 @@ Step 6 を待たずに進めてよい。
 - `grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` に残った行が、どれも今の書き方の理由を説明している
 - `make check-private` が 0 件
 
-**進み具合**: 実装中。docs の 2 ファイルを消した（[b14ba3d](https://github.com/Kiyo510/dotfiles/commit/b14ba3d)）。「以前は」のコメントは、経緯だけの 3 行（`link.sh` の VSCode、`setup.sh` の Claude Code とプラグイン）を消した。z の判定の行は理由として書き直した（[8b2c64e](https://github.com/Kiyo510/dotfiles/commit/8b2c64e)）。`grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` は 0 件。`make check-private` は 0 件。`make deploy-dry-run` は「変更 0 件」。「以前の」で始まる `setup.sh:42`（Alfred の移行ガード。Step 9 で消す）と `setup.sh:165`・`scripts/check-second-run.sh:18`（SKIP_BREW_BUNDLE を立てない理由）は、grep の対象外で、今の書き方の理由も含むので残した。残りは README の「`dotfiles-sync` が無い PC は……」の段落。仕事用 PC では `dotfiles-sync` が zsh の関数として定義されていることを確かめた（2026-11-29）。個人 PC はユーザーが未確認なので、確かめてから消す。ここまでの変更は master への push（[62b1422](https://github.com/Kiyo510/dotfiles/commit/62b1422)）で流れた [macos #46220778401](https://github.com/Kiyo510/dotfiles/actions/runs/46220778401) で通り、`check-second-run.sh` は 6 項目すべて OK だった。CI の結果を書いた [29c324a](https://github.com/Kiyo510/dotfiles/commit/29c324a) の push で流れた [macos #46225932620](https://github.com/Kiyo510/dotfiles/actions/runs/46225932620) も、6 項目すべて OK で通った
+**進み具合**: 実装中。docs の 2 ファイルを消した（[b14ba3d](https://github.com/Kiyo510/dotfiles/commit/b14ba3d)）。「以前は」のコメントは、経緯だけの 3 行（`link.sh` の VSCode、`setup.sh` の Claude Code とプラグイン）を消した。z の判定の行は理由として書き直した（[8b2c64e](https://github.com/Kiyo510/dotfiles/commit/8b2c64e)）。`grep -n '以前は' setup.sh link.sh scripts/*.sh vscode/sync.sh zsh/config.zsh` は 0 件。`make check-private` は 0 件。`make deploy-dry-run` は「変更 0 件」。「以前の」で始まる `setup.sh:42`（Alfred の移行ガード。Step 9 で消す）と `setup.sh:165`・`scripts/check-second-run.sh:18`（SKIP_BREW_BUNDLE を立てない理由）は、grep の対象外で、今の書き方の理由も含むので残した。残りは README の段落 3 つ（「`dotfiles-sync` が無い PC は……」、「2026-11-29 より前の setup.sh で入れた PC は……」と 3 行のコマンド、続く `.tool-versions` の段落）。仕事用 PC では `dotfiles-sync` が zsh の関数として定義されていることを確かめた（2026-11-29）。個人 PC では、`type dotfiles-sync` が関数と出ることと、asdf の片付けの 3 行を流したあと新しいシェルで `which go` が `~/.local/share/mise/installs/go/` の下を指すことを、ユーザーがまだ確かめていない（2026-12-01 時点）。2 点を確かめてから 3 段落を消し、spec-verifier で照合して完了にする。ここまでの変更は master への push（[62b1422](https://github.com/Kiyo510/dotfiles/commit/62b1422)）で流れた [macos #46220778401](https://github.com/Kiyo510/dotfiles/actions/runs/46220778401) で通り、`check-second-run.sh` は 6 項目すべて OK だった。CI の結果を書いた [29c324a](https://github.com/Kiyo510/dotfiles/commit/29c324a) の push で流れた [macos #46225932620](https://github.com/Kiyo510/dotfiles/actions/runs/46225932620) も、6 項目すべて OK で通った
 
 ## Step 8: mise bootstrap を一時 HOME で試し、移るかを決める（2027 年半ば以降）
 
@@ -182,7 +182,7 @@ Step 6 を待たずに進めてよい。
 
 ## 段階の外の確かめ残し: 4 点が【未検証】のまま
 
-2026-11-29 に残りの TODO を洗い出したときの一覧。どれもコミットを伴わない確認で、結果が分かったらこの表から消す（問題が見つかったら段階を足す）。2 点は個人 PC で、残りは次の機会（新しい Mac・Docker Desktop の更新）に確かめる。
+2026-11-29 に残りの TODO を洗い出したときの一覧（2026-12-01 に洗い出し直し、変わりがないことを確かめた）。どれもコミットを伴わない確認で、結果が分かったらこの表から消す（問題が見つかったら段階を足す）。2 点は個人 PC で、残りは次の機会（新しい Mac・Docker Desktop の更新）に確かめる。
 
 | 項目 | 確かめ方 |
 |---|---|
