@@ -108,7 +108,7 @@ Go のツールの版を `latest` にするか固定するかは、この段階�
 - 一時 HOME（鍵なし・gh 未ログイン）で setup.sh の SSH の部分を流すと、`~/.ssh/id_ed25519` ができ、`ssh -T git@github.com` が通る（ユーザーが端末で確かめる。確かめたあと、GitHub に登録した試験用の鍵を消す）
 - 端末でないとき（CI）は今と同じく飛ばし、CI が通る
 
-**進み具合**: 完了（[903c35d](https://github.com/Kiyo510/dotfiles/commit/903c35d)）。gh の挙動は、書き換える前に cli/cli v2.103.3 のソースで確かめた（`pkg/cmd/auth/shared/login_flow.go:156-205`・`pkg/ssh/ssh_keys.go:51-83`）。鍵は `~/.ssh/id_ed25519`（`ssh-keygen -t ed25519 -C "" -N <パスフレーズ>`）で、パスフレーズは「(Optional)」と 1 回だけ聞く。`~/.ssh/*.pub` が 1 つでもあれば鍵は作らず、登録する鍵を選ばせる。タイトルの既定は「GitHub CLI」。`admin:public_key` を足すのは登録する鍵を選んだときだけ。ログイン済みで流しても止める分岐は無く、警告を出して入れ直す（`login_flow.go:260-261`・`328-330`）が、実際に流しては確かめていない【未検証】。`grep -nE 'ssh-keygen|gh ssh-key add' setup.sh` の 0 件、`bash -n setup.sh`、`make deploy-dry-run` の「変更 0 件」は手元で確認済み。鍵なし・gh 未ログインの一時 HOME で SSH の部分を流す試験（ssh は一時 HOME の鍵だけを使い、ssh-agent は専用、gh は `--insecure-storage`）は、ユーザーが端末で流して `ssh -T` が通った。試験の鍵を GitHub から消したかは確かめていない【未検証】。spec-verifier は、CI・鍵の削除・ログイン済みのときの挙動の 3 点以外を実装済みとした。CI は master への push（[66e8d39](https://github.com/Kiyo510/dotfiles/commit/66e8d39)）で流れた [macos #46220531496](https://github.com/Kiyo510/dotfiles/actions/runs/46220531496) で通った。1 回目・2 回目とも SSH の段は「端末でないので、SSH 鍵の作成と GitHub への登録を飛ばします」で、`check-second-run.sh` は 6 項目すべて OK だった
+**進み具合**: 完了（[903c35d](https://github.com/Kiyo510/dotfiles/commit/903c35d)）。gh の挙動は、書き換える前に cli/cli v2.103.3 のソースで確かめた（`pkg/cmd/auth/shared/login_flow.go:156-205`・`pkg/ssh/ssh_keys.go:51-83`）。鍵は `~/.ssh/id_ed25519`（`ssh-keygen -t ed25519 -C "" -N <パスフレーズ>`）で、パスフレーズは「(Optional)」と 1 回だけ聞く。`~/.ssh/*.pub` が 1 つでもあれば鍵は作らず、登録する鍵を選ばせる。タイトルの既定は「GitHub CLI」。`admin:public_key` を足すのは登録する鍵を選んだときだけ。ログイン済みで流しても止める分岐は無く、警告を出して入れ直す（`login_flow.go:260-261`・`328-330`）が、実際に流しては確かめていない【未検証】。`grep -nE 'ssh-keygen|gh ssh-key add' setup.sh` の 0 件、`bash -n setup.sh`、`make deploy-dry-run` の「変更 0 件」は手元で確認済み。鍵なし・gh 未ログインの一時 HOME で SSH の部分を流す試験（ssh は一時 HOME の鍵だけを使い、ssh-agent は専用、gh は `--insecure-storage`）は、ユーザーが端末で流して `ssh -T` が通った。試験の鍵を GitHub から消したかは確かめていない【未検証】。spec-verifier は、CI・鍵の削除・ログイン済みのときの挙動の 3 点以外を実装済みとした。CI は master への push（[66e8d39](https://github.com/Kiyo510/dotfiles/commit/66e8d39)）で流れた [macos #46220531496](https://github.com/Kiyo510/dotfiles/actions/runs/46220531496) で通った。1 回目・2 回目とも SSH の段は「端末でないので、SSH 鍵の作成と GitHub への登録を飛ばします」で、`check-second-run.sh` は 6 項目すべて OK だった。試験で GitHub に登録した鍵（タイトル「dotfile test」、2026-11-29T03:24:40Z）は 2026-12-01 に `gh ssh-key delete` で消し、`gh ssh-key list` に普段使いの鍵だけが残ることを確かめた
 
 ## Step 6: Alfred の Sync folder の扱いをやめ、dotfiles で Alfred を扱わない
 
@@ -180,13 +180,12 @@ Step 6 を待たずに進めてよい。
 
 **進み具合**: 未着手（古い個人 PC の片付け待ち）
 
-## 段階の外の確かめ残し: 5 点が【未検証】のまま
+## 段階の外の確かめ残し: 4 点が【未検証】のまま
 
-2026-11-29 に残りの TODO を洗い出したときの一覧。どれもコミットを伴わない確認で、結果が分かったらこの表から消す（問題が見つかったら段階を足す）。上の 2 点は手元ですぐ確かめられる。
+2026-11-29 に残りの TODO を洗い出したときの一覧。どれもコミットを伴わない確認で、結果が分かったらこの表から消す（問題が見つかったら段階を足す）。2 点は個人 PC で、残りは次の機会（新しい Mac・Docker Desktop の更新）に確かめる。
 
 | 項目 | 確かめ方 |
 |---|---|
-| Step 5 の試験で GitHub に登録した SSH 鍵を消したか | GitHub の Settings > SSH and GPG keys に試験の鍵（タイトル「GitHub CLI」）が残っていないか見る |
 | 個人 PC の Alfred が Sync folder を使っていないか（仕事用 PC は使っていないことを確認済み） | 個人 PC で Alfred の Preferences > Advanced の同期先を見るか、`defaults read com.runningwithcrayons.Alfred-Preferences syncfolder` が「does not exist」になるかを見る。使っていれば、README の「止まる場面」の表にある公式の同期の解除の手順で標準の場所へ戻す |
 | gh にログイン済みのまま `gh auth login` し直したときの挙動 | cli/cli v2.103.3 のソースで「警告を出して進む」と読んだだけで、流していない。次に新しい Mac で setup.sh を流したときに確かめる |
 | 個人 PC が private repo を https で使っていないか（Step 3） | 個人 PC で `git config --get-regexp '^url\.'` を見る |
