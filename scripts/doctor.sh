@@ -68,6 +68,14 @@ else
     fi
 fi
 
+# macOS が Homebrew の Tier 1 か。2026-09 から Apple シリコンの Sonoma 14 以下は Tier 3 で、新しい版の bottle が作られず、
+# ソースからのビルドが失敗して入らないものが出る。mas 7.0.0 も macOS 15 から入っている /usr/bin/jq を探し、brew bundle は
+# PATH から /opt/homebrew/bin を外して mas を呼ぶので、14 では mas のアプリをすべて確かめられない（mas-cli/mas#1274）
+macos_version="$(sw_vers -productVersion 2>/dev/null || true)"
+if [ -n "$macos_version" ] && ! version_ge "$macos_version" 15; then
+    todo "macOS が ${macos_version} で、Homebrew の対象外（Tier 3）。bottle が無くビルドに失敗するものや、mas の確かめ（jq が見つからない）が失敗する。macOS 15 以上に上げてから setup.sh を流し直す"
+fi
+
 # Brewfile のうち入っていないもの（work なら仕事用も）。brew bundle check --verbose は足りないものを
 # 標準エラーに「→ Formula x needs to be installed.」の形で出し、終了コード 1 を返す
 brewfiles=("$PROJECT_ROOT/Brewfile")
