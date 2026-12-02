@@ -87,7 +87,9 @@ else
         fi
         missing="$(printf '%s\n' "$out" | sed -n 's/^→ //p')"
         if [ -z "$missing" ]; then
-            todo "brew bundle check --file=$name が失敗した（出力: $(printf '%s' "$out" | head -1)）"
+            # 出力の頭は「==> Downloading Homebrew API data」のような進み具合の行のことがあるので、それを除いた行を見せる
+            reason="$(printf '%s\n' "$out" | grep -v '^==> ' | grep -v '^[[:space:]]*$' | head -3 | paste -sd ' ' -)"
+            todo "brew bundle check --file=$name が失敗した（出力: ${reason:-$(printf '%s' "$out" | head -1)}）。brew bundle check --verbose --no-upgrade --file=$bf で全体を見る"
             continue
         fi
         while IFS= read -r line; do
