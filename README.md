@@ -129,7 +129,7 @@ push の前に `make check-private` を流し、0 件で終わることを確か
 
 - SSH 鍵が GitHub に登録されているか（`ssh -T git@github.com` が通るか）
 - プロファイルが work のとき、仕事用のローカルファイル（「仕事固有の設定」の表のもの）がそろっているか
-- SKK の辞書 `SKK-JISYO.L` が、macSKK の辞書フォルダ（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）にあるか。SKK は macSKK だけを入れる（AquaSKK は Alacritty で q や C-j がそのまま入力されるので外した）。vim の eskk（`vim/.vimrc` の `g:eskk#large_dictionary`）は macSKK の辞書を使い、無ければ AquaSKK の辞書（`~/Library/Application Support/AquaSKK/`）を使うので、AquaSKK の辞書が残っている Mac では手作業に出さない
+- SKK の辞書 `SKK-JISYO.L` が、macSKK の辞書フォルダ（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）にあるか。SKK は macSKK だけを入れる（AquaSKK は Alacritty で q や C-j がそのまま入力されるので外した）。vim の eskk もこの辞書を使う（`vim/.vimrc` の `g:eskk#large_dictionary`）
 - `alacritty --version` が 0.14.0 以上か。`config/alacritty/alacritty.toml` は `[general]` の `import` と `[terminal.shell]` を使う書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った
 - `brew bundle check --no-upgrade` で、Brewfile のうち入っていないもの（work なら `Brewfile.work`・`Brewfile.local` も）
 
