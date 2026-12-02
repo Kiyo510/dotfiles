@@ -4,6 +4,8 @@
 
 ## 導入も更新も setup.sh を流すだけで済む
 
+macOS 15 Sequoia 以上の Apple シリコンの Mac で流す。Sonoma 14 以下は 2026-09 から Homebrew の対象外（Tier 3）で、bottle が無くビルドに失敗するものや、mas のアプリを確かめられない（jq が見つからない）ものが出る。
+
 新しい Mac（`~/dotfiles` がまだ無い Mac）は、次の 1 行を流す。setup.sh が Homebrew を入れてから `~/dotfiles` を clone し、残りの設定まで進める。
 
 ```bash
