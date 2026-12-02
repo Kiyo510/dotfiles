@@ -24,10 +24,8 @@ inoremap <silent> jj <ESC>
 
 "SKKの辞書ファイルの場所
 let g:eskk#directory = "~/.cache/dein/repos/github.com/tyru/eskk.vim"
-"macSKK の辞書があればそれを、なければ AquaSKK の辞書を使う
-let s:skk_dict_macskk = expand("~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L")
-let s:skk_dict_aquaskk = expand("~/Library/Application Support/AquaSKK/SKK-JISYO.L")
-let g:eskk#large_dictionary = {'path': filereadable(s:skk_dict_macskk) ? s:skk_dict_macskk : s:skk_dict_aquaskk, 'sorted': 1, 'encoding': 'euc-jp',}
+"macSKK の辞書を使う
+let g:eskk#large_dictionary = {'path': expand("~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L"), 'sorted': 1, 'encoding': 'euc-jp',}
 
 "自動改行させないように
 autocmd FileType gitcommit :set formatoptions=q

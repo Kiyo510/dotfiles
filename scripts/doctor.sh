@@ -42,10 +42,8 @@ if [ "$profile" = work ]; then
     done
 fi
 
-# SKK の辞書（vim/.vimrc の g:eskk#large_dictionary が見る 2 か所のどちらか）。SKK は macSKK だけを入れるので、
-# 案内は macSKK の場所にする。AquaSKK の場所は、AquaSKK の辞書が残っている Mac のために見るだけ
-if [ ! -f "$HOME/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L" ] \
-    && [ ! -f "$HOME/Library/Application Support/AquaSKK/SKK-JISYO.L" ]; then
+# SKK の辞書（vim/.vimrc の g:eskk#large_dictionary が見る macSKK の場所）
+if [ ! -f "$HOME/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L" ]; then
     todo "SKK の辞書 SKK-JISYO.L が無い。macSKK の辞書フォルダ ~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/ に置く"
 fi
 
