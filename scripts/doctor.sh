@@ -42,10 +42,11 @@ if [ "$profile" = work ]; then
     done
 fi
 
-# SKK の辞書（vim/.vimrc の g:eskk#large_dictionary が見る 2 か所のどちらか）
+# SKK の辞書（vim/.vimrc の g:eskk#large_dictionary が見る 2 か所のどちらか）。SKK は macSKK だけを入れるので、
+# 案内は macSKK の場所にする。AquaSKK の場所は、AquaSKK の辞書が残っている Mac のために見るだけ
 if [ ! -f "$HOME/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/SKK-JISYO.L" ] \
     && [ ! -f "$HOME/Library/Application Support/AquaSKK/SKK-JISYO.L" ]; then
-    todo "SKK の辞書 SKK-JISYO.L が macSKK にも AquaSKK にも無い。macSKK か AquaSKK で辞書を入れる（別の場所にあるなら vim/.vimrc の s:skk_dict_aquaskk を直す）"
+    todo "SKK の辞書 SKK-JISYO.L が無い。macSKK の辞書フォルダ ~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/ に置く"
 fi
 
 # Alacritty が 0.14.0 以上か。config/alacritty/alacritty.toml は 0.14.0 からの書式（[general] の import・[terminal.shell]）
