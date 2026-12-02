@@ -129,11 +129,24 @@ push の前に `make check-private` を流し、0 件で終わることを確か
 
 - SSH 鍵が GitHub に登録されているか（`ssh -T git@github.com` が通るか）
 - プロファイルが work のとき、仕事用のローカルファイル（「仕事固有の設定」の表のもの）がそろっているか
-- SKK の辞書 `SKK-JISYO.L` が、macSKK の辞書フォルダ（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）にあるか。SKK は macSKK だけを入れる（AquaSKK は Alacritty で q や C-j がそのまま入力されるので外した）。vim の eskk もこの辞書を使う（`vim/.vimrc` の `g:eskk#large_dictionary`）
+- SKK の辞書 `SKK-JISYO.L` が、macSKK の辞書フォルダ（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）にあるか。SKK は macSKK だけを入れる（AquaSKK は Alacritty で q や C-j がそのまま入力されるので外した）。vim の eskk もこの辞書を使う（`vim/.vimrc` の `g:eskk#large_dictionary`）。置き方は「macSKK の辞書は Finder で置き、設定画面で有効にする」の節
 - `alacritty --version` が 0.14.0 以上か。`config/alacritty/alacritty.toml` は `[general]` の `import` と `[terminal.shell]` を使う書式で、[Alacritty の CHANGELOG](https://github.com/alacritty/alacritty/blob/master/CHANGELOG.md) では 0.14.0 でこの書式に移った
 - `brew bundle check --no-upgrade` で、Brewfile のうち入っていないもの（work なら `Brewfile.work`・`Brewfile.local` も）
 
 プロファイルは setup.sh と同じく `DOTFILES_PROFILE` → `~/.config/dotfiles/profile` → personal の順に決める。仕事用のローカルファイルのうち、`~/.claude` に実体のまま置いた仕事用のスキル・rules・hooks は名前を公開できないので、`make doctor` では確かめない。
+
+## macSKK の辞書は Finder で置き、設定画面で有効にする
+
+macSKK には SKK の辞書が付いてこない。Homebrew で入るのも本体だけなので、[skk-dev/dict](https://github.com/skk-dev/dict) の `SKK-JISYO.L` を自分で辞書フォルダに置く（[macSKK の導入ガイド](https://mtgto.github.io/macSKK/guide/install)）。AquaSKK を使っていた Mac なら、`~/Library/Application Support/AquaSKK/SKK-JISYO.L` が残っているのでそれを使える。
+
+辞書フォルダは macSKK のアプリのコンテナ（`~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/`）の中にあり、macOS がほかのアプリのデータとして守っている。ターミナルからの `cp` は `sudo` を付けても `Operation not permitted` で止まる。この保護は操作したアプリ（Alacritty など）で許否を決め、Unix のユーザーが root かどうかは見ないためだ。macSKK の設定画面の「辞書」にある「辞書フォルダを Finder で表示」でフォルダを開き、Finder でドラッグして置く。ターミナルにフルディスクアクセスを与えれば `cp` でも置けるが、そのターミナルで動くすべてのプログラムにディスク全体を読み書きさせることになる。
+
+置いたあと、次の 2 つを設定画面の「辞書」で済ませないと漢字に変換できない。
+
+- 「ファイル辞書」に出る `SKK-JISYO.L` のスイッチを入れる。置いただけでは無効のまま。文字コードは既定の EUC-JP のままでよい
+- 「SKKServ」（`127.0.0.1:1178`）のスイッチを切る。AquaSKK の skkserv 機能と同じ番号で、AquaSKK を外した Mac ではこの番号で何も待ち受けていない
+
+`make doctor` が見るのはファイルがあるかだけで、有効にしたかは見ない。
 
 ## CI は setup.sh を 2 回流し、2 回目に何も変わらないことを確かめる
 
