@@ -31,8 +31,6 @@ brew "boost"
 brew "avrdude"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.12"
-# Script to export current AWS SSO credentials or run a sub-process with them
-brew "aws2-wrap"
 # Official Amazon AWS command-line interface
 brew "awscli"
 # Thin wrapper around the `aws` command-line interface for use with LocalStack
@@ -141,8 +139,6 @@ brew "pkgconf"
 brew "guile"
 # Performance-portable, length-agnostic SIMD with runtime dispatch
 brew "highway"
-# C/C++ and Java libraries for Unicode and globalization
-brew "icu4c@76"
 # ISO/IEC 23008-12:2017 HEIF file format decoder and encoder
 brew "libheif"
 # Tools and libraries to manipulate images in select formats
@@ -223,8 +219,6 @@ brew "peco"
 brew "perl"
 # Fast, disk space efficient package manager
 brew "pnpm"
-# Object-relational database system
-brew "postgresql@14"
 # Show ps output as a tree
 brew "pstree"
 # Easily download, build, install, upgrade, and uninstall Python packages
@@ -344,6 +338,5 @@ cask "visual-studio-code"
 mas "Keynote", id: 409183694
 mas "Numbers", id: 409203825
 mas "Pages", id: 409201541
-mas "QREncoder", id: 452695239
 mas "Xcode", id: 497799835
 npm "intelephense"

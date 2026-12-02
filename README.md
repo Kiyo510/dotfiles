@@ -12,7 +12,7 @@ macOS 15 Sequoia 以上の Apple シリコンの Mac で流す。Sonoma 14 以�
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Kiyo510/dotfiles/master/setup.sh)"
 ```
 
-流す前に App Store にサインインしておく。Brewfile の `mas` の行（Keynote・Numbers・Pages・QREncoder・Xcode）は、App Store にサインインしていないと入らない。後からでもよく、サインインしてから `dotfiles-sync` を流し直せば続きから入る。
+流す前に App Store にサインインしておく。Brewfile の `mas` の行（Keynote・Numbers・Pages・Xcode）は、App Store にサインインしていないと入らない。後からでもよく、サインインしてから `dotfiles-sync` を流し直せば続きから入る。
 
 個人 PC ではプロファイルの確認に `y`（personal）と答える。SSH 鍵は gh が作って登録するので、「Generate a new SSH key」に Yes と答え、ブラウザで GitHub にログインする（「対話で聞かれるのは 4 種類」の節）。新しい Mac では、最後の `make doctor` に SKK の辞書と `brew bundle check` で入っていないものが残りやすい。案内に従って直し、`dotfiles-sync` を流し直す。Alfred は Homebrew で入れるだけで、設定は dotfiles でも Alfred の同期機能でも扱わないので、新しい Mac では Alfred の設定画面で手で設定する。
 
