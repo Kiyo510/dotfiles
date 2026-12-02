@@ -287,8 +287,6 @@ cask "kiyo510/tap/alacritty"
 cask "alfred"
 # Tools for building Android applications
 cask "android-studio"
-# Input method without morphological analysis
-cask "aquaskk"
 # Anthropic's official Claude AI desktop app
 cask "claude"
 # Clipboard extension app
