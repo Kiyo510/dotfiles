@@ -1,6 +1,11 @@
 zinit snippet PZT::modules/helper/init.zsh
 
 # oh-my-zshのセットアップ
+# git.zsh の非同期プロンプトを切る。今の git.zsh は、プロンプトに $(git_prompt_info) があると最初の precmd で
+# lib/async_prompt.zsh の _omz_register_handler を呼ぶが、snippet で git.zsh だけを読むとその関数が無く、
+# 「command not found: _omz_register_handler」になる。プロンプトは agnoster が precmd で書き換え、git_prompt_info を
+# 使わないので、async_prompt.zsh を足して裏で git status を回すより、同期の版にしておく
+zstyle ':omz:alpha:lib:git' async-prompt no
 zinit snippet OMZL::git.zsh
 zinit snippet OMZP::git
 zinit cdclear -q
