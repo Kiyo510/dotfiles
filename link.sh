@@ -30,6 +30,8 @@ LINKS=(
     "alacritty/themes          $HOME/.config/alacritty/themes"
     "config/alacritty/alacritty.toml  $HOME/.config/alacritty/alacritty.toml"
     "config/mise/config.toml   $HOME/.config/mise/config.toml"
+    # Karabiner の規則はファイルだけ張る。karabiner.json は Karabiner が書き換えるので管理しない（有効にするのは手作業。make doctor が案内する）
+    "config/karabiner/assets/complex_modifications/macskk-alacritty.json  $HOME/.config/karabiner/assets/complex_modifications/macskk-alacritty.json"
     # VSCode の設定
     "vscode/settings.json      $HOME/Library/Application Support/Code/User/settings.json"
     "vscode/keybindings.json   $HOME/Library/Application Support/Code/User/keybindings.json"

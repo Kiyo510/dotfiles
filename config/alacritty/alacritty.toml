@@ -26,3 +26,13 @@ import = [
 [terminal.shell]
 program = "/bin/zsh"
 args = ["-l", "-c", "/opt/homebrew/bin/tmux a -t 0 || /opt/homebrew/bin/tmux"]
+
+# Ctrl+J を端末に送らない（macSKK でひらがなモードへ切り替えるキーで、送ると改行になる）。
+# macSKK の「空文字挿入」は、Alacritty 0.17 が使う winit 0.30 では効かない。winit は、キーの前後で IME の状態が
+# 変わったときだけキーを IME が処理したとみなすが、空文字挿入は「未確定なし → 未確定あり → 未確定なし」で前後が同じになるため。
+# キーの割り当ては IME の処理のあとに効くので、macSKK のモードの切り替えはそのまま効く。zsh・Claude Code の Ctrl+J（改行）は使えなくなる
+# （q・l は Karabiner の規則 config/karabiner/assets/complex_modifications/macskk-alacritty.json で手当てする）
+[keyboard]
+bindings = [
+    { key = "J", mods = "Control", action = "None" },
+]

@@ -1,0 +1,103 @@
+{
+    "title": "macSKK for Alacritty",
+    "rules": [
+        {
+            "description": "macSKK for Alacritty（q・l のモード切り替えを入力ソースの切り替えにする）",
+            "manipulators": [
+                {
+                    "type": "basic",
+                    "from": {
+                        "key_code": "l"
+                    },
+                    "to": [
+                        {
+                            "select_input_source": {
+                                "input_source_id": "net.mtgto.inputmethod.macSKK.ascii",
+                                "input_mode_id": "net.mtgto.inputmethod.macSKK.ascii",
+                                "language": "en"
+                            }
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "type": "frontmost_application_if",
+                            "bundle_identifiers": [
+                                "^org\\.alacritty$"
+                            ]
+                        },
+                        {
+                            "type": "input_source_if",
+                            "input_sources": [
+                                {
+                                    "input_source_id": "^net\\.mtgto\\.inputmethod\\.macSKK\\.(hiragana|katakana|hankaku)$"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "from": {
+                        "key_code": "q"
+                    },
+                    "to": [
+                        {
+                            "select_input_source": {
+                                "input_source_id": "net.mtgto.inputmethod.macSKK.hiragana",
+                                "input_mode_id": "net.mtgto.inputmethod.macSKK.hiragana",
+                                "language": "ja"
+                            }
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "type": "frontmost_application_if",
+                            "bundle_identifiers": [
+                                "^org\\.alacritty$"
+                            ]
+                        },
+                        {
+                            "type": "input_source_if",
+                            "input_sources": [
+                                {
+                                    "input_source_id": "^net\\.mtgto\\.inputmethod\\.macSKK\\.(katakana|hankaku)$"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "from": {
+                        "key_code": "q"
+                    },
+                    "to": [
+                        {
+                            "select_input_source": {
+                                "input_source_id": "net.mtgto.inputmethod.macSKK.katakana",
+                                "input_mode_id": "net.mtgto.inputmethod.macSKK.katakana",
+                                "language": "ja"
+                            }
+                        }
+                    ],
+                    "conditions": [
+                        {
+                            "type": "frontmost_application_if",
+                            "bundle_identifiers": [
+                                "^org\\.alacritty$"
+                            ]
+                        },
+                        {
+                            "type": "input_source_if",
+                            "input_sources": [
+                                {
+                                    "input_source_id": "^net\\.mtgto\\.inputmethod\\.macSKK\\.hiragana$"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
