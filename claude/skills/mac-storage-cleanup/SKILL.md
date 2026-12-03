@@ -1,10 +1,10 @@
 ---
-name: mac-library-cleanup
+name: mac-storage-cleanup
 description: Mac のストレージ逼迫時に ~/Library・~/.cache・~/.local を読み取り専用で精査し、消してよいものを ✅（安全）／⚠️（条件付き）／❌（触らない）に分けて一覧化し、承認された項目だけを削除する。Docker.raw、JetBrains・Android Studio の旧バージョンフォルダ、Homebrew・pnpm・Go などのキャッシュ、uv・npm・Copilot などの ~/.cache、trash-cli のゴミ箱（~/.local/share/Trash）や mise の旧バージョンなどの ~/.local、アンインストール済みアプリの残骸が主な対象。「Macの容量が足りない」「ストレージを空けたい」「~/Library を整理して」「~/.cache を整理して」「消していいもの洗い出して」「ディスクがいっぱい」等で使う。
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/scan.sh)
 ---
 
-# ~/Library・~/.cache・~/.local の容量整理
+# Mac のストレージ整理（~/Library・~/.cache・~/.local）
 
 調査と削除を必ず分ける。最初の応答では何も消さず、一覧を出してユーザーの承認を待つ。承認は「✅ を全部」のように範囲で来ることが多いので、その範囲だけ実行し、除外指示（例: 特定の Docker ボリュームは残す）は削除コマンドの選び方にまで反映する。
 
