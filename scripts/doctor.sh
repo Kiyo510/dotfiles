@@ -47,6 +47,13 @@ if [ ! -f "$HOME/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/
     todo "SKK の辞書 SKK-JISYO.L が無い。macSKK の辞書フォルダ ~/Library/Containers/net.mtgto.inputmethod.macSKK/Data/Documents/Dictionaries/ に置く"
 fi
 
+# Karabiner の規則「macSKK for Alacritty」が有効か。Alacritty（winit 0.30）では macSKK の空文字挿入が効かず、q・l がそのまま入るので、
+# Karabiner で入力ソースの切り替えに置き換える。規則のファイルは link.sh が張るが、有効にするのは Karabiner の画面で行う
+karabiner_json="$HOME/.config/karabiner/karabiner.json"
+if ! { [ -f "$karabiner_json" ] && grep -q 'macSKK for Alacritty' "$karabiner_json"; }; then
+    todo "Karabiner の規則「macSKK for Alacritty」が有効になっていない（Alacritty で SKK の q・l がそのまま入る）。Karabiner-Elements の Complex Modifications →「Add predefined rule」から有効にする"
+fi
+
 # Alacritty が 0.14.0 以上か。config/alacritty/alacritty.toml は 0.14.0 からの書式（[general] の import・[terminal.shell]）
 # 版の比べ方: 点で区切った数を左から比べる。$1 が $2 以上なら 0
 version_ge() {
