@@ -8,6 +8,8 @@
 - ブラウザ・チャットアプリのキャッシュ
 - アンインストール済みアプリの残骸
 - モバイル開発まわり
+- ~/.cache
+- ~/.local
 - 触らないもの
 
 ## Docker
@@ -74,6 +76,28 @@ scan.sh の「50MB 超」一覧と「インストール済みアプリ」を照�
 | `Developer/Xcode/DerivedData` | ✅ |
 | `Android/sdk/system-images` | ⚠️ `~/.android/avd` に AVD があれば使っている可能性があるので聞く |
 | iOS シミュレータランタイム（`xcrun simctl list runtimes`） | ⚠️ iOS 開発をしていなければ `xcrun simctl runtime delete` |
+
+## ~/.cache
+
+| 対象 | 判断 | コマンド |
+|---|---|---|
+| `uv` | ✅ | `uv cache clean`。`uvx` で動いている MCP サーバー（aws-api など）がロックを持っていると待たされて止まる。`pgrep -fl uvx` で確かめ、動いていれば保留して、Claude のセッションを閉じてから流すよう頼む |
+| `github-copilot/project-context` | ✅ | /bin/rm。Copilot が作り直す |
+| `puppeteer`、`pkg/tmp-*` | ✅ | /bin/rm |
+| 自作スキルのキャッシュ（`upgrade-audit` など） | ❌ 小さく、スキルの動作に使う | — |
+
+`~/.npm/_cacache` と `_npx` も同じ扱いで ✅（`npm cache clean --force` と /bin/rm）。`~/go/pkg/mod` は `go clean -modcache`、`~/.gradle/caches`・`~/.docker/scout` は /bin/rm で ✅。
+
+## ~/.local
+
+| 対象 | 判断 | コマンド |
+|---|---|---|
+| `share/Trash` のうち元の場所が ~/Library・キャッシュのもの | ✅ | `info/*.trashinfo` の `Path=` で元の場所を見て、`files/<名前>` と `.trashinfo` を /bin/rm |
+| `share/Trash` のその他 | ⚠️ 本人が意図して消したもの。元の場所と日付を見せて聞く | 同上。root 所有のもの（例: `AquaSKK.app`）は消せないので、`sudo /bin/rm -rf` をユーザーに流してもらう |
+| `share/mise/installs` の旧バージョン | ⚠️ `mise ls` で config に書かれたバージョンは残す | `mise uninstall <tool>@<ver>` |
+| `share/claude`、`share/nvim`、`state` | ❌ | — |
+
+`~/.nodebrew`・`~/.nvm`・`~/.asdf` など mise へ移る前の管理ツールも ⚠️ で聞く。
 
 ## 触らないもの
 

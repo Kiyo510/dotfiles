@@ -1,10 +1,10 @@
 ---
 name: mac-library-cleanup
-description: Mac のストレージ逼迫時に ~/Library を読み取り専用で精査し、消してよいものを ✅（安全）／⚠️（条件付き）／❌（触らない）に分けて一覧化し、承認された項目だけを削除する。Docker.raw、JetBrains・Android Studio の旧バージョンフォルダ、Homebrew・pnpm・Go などのキャッシュ、アンインストール済みアプリの残骸が主な対象。「Macの容量が足りない」「ストレージを空けたい」「~/Library を整理して」「消していいもの洗い出して」「ディスクがいっぱい」等で使う。
+description: Mac のストレージ逼迫時に ~/Library・~/.cache・~/.local を読み取り専用で精査し、消してよいものを ✅（安全）／⚠️（条件付き）／❌（触らない）に分けて一覧化し、承認された項目だけを削除する。Docker.raw、JetBrains・Android Studio の旧バージョンフォルダ、Homebrew・pnpm・Go などのキャッシュ、uv・npm・Copilot などの ~/.cache、trash-cli のゴミ箱（~/.local/share/Trash）や mise の旧バージョンなどの ~/.local、アンインストール済みアプリの残骸が主な対象。「Macの容量が足りない」「ストレージを空けたい」「~/Library を整理して」「~/.cache を整理して」「消していいもの洗い出して」「ディスクがいっぱい」等で使う。
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/scan.sh)
 ---
 
-# ~/Library の容量整理
+# ~/Library・~/.cache・~/.local の容量整理
 
 調査と削除を必ず分ける。最初の応答では何も消さず、一覧を出してユーザーの承認を待つ。承認は「✅ を全部」のように範囲で来ることが多いので、その範囲だけ実行し、除外指示（例: 特定の Docker ボリュームは残す）は削除コマンドの選び方にまで反映する。
 
@@ -30,11 +30,11 @@ bash ${CLAUDE_SKILL_DIR}/scripts/scan.sh
 - `/bin/rm -rf` には絶対パスを列挙して渡す。ワイルドカードで消さない
 - `/bin/rm` の出力を `| head` で切らない。パイプが閉じると `rm` が途中で止まる。エラーはファイルに書き出して数を確かめる
 - Go のモジュールキャッシュ（`pkg/mod`）は読み取り専用で作られるので、`go clean -modcache` を使うか、`chmod -R u+w` してから消す
-- 公式のクリーンアップコマンドがあるもの（docker、brew、pnpm、go、golangci-lint）はそちらを使う
+- 公式のクリーンアップコマンドがあるもの（docker、brew、pnpm、go、golangci-lint、uv、npm、mise）はそちらを使う
 
 ### 4. 結果を報告
 
-削除前後の ~/Library サイズ・Docker.raw のサイズ・空き容量を表にし、予定から変えた点（起動中で保留した、中身を見て残した等）を明記する。
+削除前後の ~/Library・~/.cache・~/.local のサイズ・Docker.raw のサイズ・空き容量を表にし、予定から変えた点（起動中で保留した、中身を見て残した等）を明記する。
 
 `du` が減ったのに `df` の空きが増えないときは、まず `~/.local/share/Trash` の `du` を見て、ゴミ箱に移っただけになっていないかを確かめる。`df -h` は GiB、`diskutil` は GB 表記なので、同じ空きでも数字がずれる点にも注意する。
 
