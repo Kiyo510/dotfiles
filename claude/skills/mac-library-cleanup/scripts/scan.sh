@@ -1,5 +1,5 @@
 #!/bin/bash
-# ~/Library の容量を読み取り専用で洗い出す。削除は一切しない。
+# ~/Library・~/.cache・~/.local の容量を読み取り専用で洗い出す。削除は一切しない。
 # 使い方: bash scan.sh
 L="$HOME/Library"
 
@@ -55,6 +55,22 @@ for p in "Google Chrome" Slack Discord PhpStorm GoLand DataGrip "Android Studio"
   pgrep -xq "$p" && echo "RUNNING: $p"
 done
 echo "(以上)"
+
+section "~/.cache（上位15）"
+du -d1 -h "$HOME/.cache" 2>/dev/null | sort -rh | head -15
+
+section "~/.local（上位15）"
+du -d2 -h "$HOME/.local" 2>/dev/null | sort -rh | head -15
+echo "--- ゴミ箱（trash-cli）: rm が trash-put の別名なら、rm で消したものはここに溜まる"
+type rm 2>/dev/null
+du -sh "$HOME/.local/share/Trash" "$HOME/.Trash" 2>/dev/null
+command -v mise >/dev/null && { echo "--- mise（config に書かれたバージョン以外が旧バージョンの候補）"; mise ls 2>/dev/null; }
+
+section "その他のキャッシュ・旧ツール"
+du -sh "$HOME/.npm" "$HOME/go/pkg/mod" "$HOME/.gradle/caches" "$HOME/.docker/scout" \
+       "$HOME/.nodebrew" "$HOME/.nvm" "$HOME/.asdf" "$HOME/.pyenv" 2>/dev/null | sort -rh
+echo "--- uvx で動いているプロセス（uv cache clean を待たせる）"
+pgrep -fl 'uv tool uvx' | head -5
 
 section "Time Machine ローカルスナップショット"
 tmutil listlocalsnapshots / 2>/dev/null
