@@ -32,7 +32,11 @@ args = ["-l", "-c", "/opt/homebrew/bin/tmux a -t 0 || /opt/homebrew/bin/tmux"]
 # 変わったときだけキーを IME が処理したとみなすが、空文字挿入は「未確定なし → 未確定あり → 未確定なし」で前後が同じになるため。
 # キーの割り当ては IME の処理のあとに効くので、macSKK のモードの切り替えはそのまま効く。zsh・Claude Code の Ctrl+J（改行）は使えなくなる
 # （q・l は Karabiner の規則 config/karabiner/assets/complex_modifications/macskk-alacritty.json で手当てする）
+# Shift+Enter は CSI u（\e[13;2u）で送り、Ctrl+J の代わりの改行にする。Alacritty は kitty のキーボードの形式を求められないと
+# Shift+Enter を Enter と同じ \r で送るため。tmux（extended-keys on）がこれを読み、拡張キーを求めた pane（Claude Code）には
+# Shift+Enter として渡し、求めていない pane（zsh・vim）にはただの Enter として渡す
 [keyboard]
 bindings = [
     { key = "J", mods = "Control", action = "None" },
+    { key = "Return", mods = "Shift", chars = "\u001b[13;2u" },
 ]
