@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: 差分・PR・指定したモジュールの設計を、シニアエンジニアの目でレビューする。同じ知識が複数の場所にあるか（コナーセンス）、責務の置き場所、SOLID の各原則、型の不変条件、呼ぶ順序への依存、過剰設計を、レンズごとの並列サブエージェントで見る。指摘は path:line の証拠・壊れる場面・直さなくてよい理由とともに、根本原因ごとに束ねて返す。「設計をレビューして」「SOLID になっているか」「責務に違和感がないか」「保守性を上げる直しを洗い出して」「ここはまとめられないか」「もっと単純な方針はないか」で使う。バグ探し（→ code-review）、コードの簡素化そのもの（→ simplify）、規約違反の検査、仕様との照合（→ spec-verifier）には使わない。
+description: 差分・PR・指定したモジュールの設計を、シニアエンジニアの目でレビューする。同じ知識が複数の場所にあるか（コナーセンス）、責務の置き場所、SOLID の各原則、型の不変条件、呼ぶ順序への依存、過剰設計を、レンズごとの並列サブエージェントで見る。指摘は path:line の証拠・壊れる場面・直さなくてよい理由とともに、根本原因ごとに束ねて返す。「設計をレビューして」「SOLID になっているか」「責務に違和感がないか」「保守性を上げる直しを洗い出して」「ここはまとめられないか」「もっと単純な方針はないか」「この PR に設計のレビューコメントを付けて」で使う。バグ探し（→ code-review）、コードの簡素化そのもの（→ simplify）、規約違反の検査、仕様との照合（→ spec-verifier）には使わない。
 argument-hint: "[PR 番号 | ブランチ・コミット（基点） | パス]"
 ---
 
@@ -19,7 +19,7 @@ argument-hint: "[PR 番号 | ブランチ・コミット（基点） | パス]"
 
 `$ARGUMENTS` を次のように解釈する。
 
-- PR 番号 → `gh pr view <n> --json baseRefName,headRefName,headRefOid,body,url` を取り、`git fetch origin <baseRefName> pull/<n>/head` で基点と head のコミットを手元に置く。差分は `git diff origin/<baseRefName>...<headRefOid>`、変更後のファイルは `git show <headRefOid>:<path>` で読む。作業ツリーは PR のブランチとは限らないため
+- PR 番号 → `gh pr view <n> --json author,baseRefName,headRefName,headRefOid,body,url` を取り、`git fetch origin <baseRefName> pull/<n>/head` で基点と head のコミットを手元に置く。差分は `git diff origin/<baseRefName>...<headRefOid>`、変更後のファイルは `git show <headRefOid>:<path>` で読む。作業ツリーは PR のブランチとは限らないため
 - ブランチ・コミット・タグ → `git diff <基点>...HEAD` と `git log <基点>..HEAD --oneline`
 - パス → そのパス以下のモジュール全体（差分ではない）
 - 空 → `origin/<既定ブランチ>` を基点にした今のブランチの差分
@@ -28,7 +28,9 @@ argument-hint: "[PR 番号 | ブランチ・コミット（基点） | パス]"
 
 PR の head は ref（`refs/remotes/...` など）に置かず、`headRefOid` のハッシュで指す。`fetch.prune` が有効なリポジトリでは、のちの素の `git fetch` で自作の ref が消えるため。
 
-完了条件: 差分のコマンド（またはパスの一覧）、コミットの一覧、変更ファイルの数が決まっている。PR なら head のハッシュが決まっている。
+PR のときは、作者（`author.login`）が `gh api user --jq .login` と同じかを記録する。手順 6 の出口が変わる。
+
+完了条件: 差分のコマンド（またはパスの一覧）、コミットの一覧、変更ファイルの数が決まっている。PR なら head のハッシュと、作者がユーザー本人かが決まっている。
 
 ### 2. 前提を集める
 
@@ -98,4 +100,9 @@ PR の head は ref（`refs/remotes/...` など）に置かず、`headRefOid` �
 
 [references/finding-format.md](references/finding-format.md) の報告の形で出す。直さなくてよいものの節は省かない（無ければ「無し」と書く）。最後に探した範囲と探していない範囲を、3 つのレビュー役の分をまとめて書く。
 
-報告のあと、直す束を AskUserQuestion（multiSelect）で選んでもらう。選択肢には、直すと広がる範囲（ほかの PR・テスト・照合のやり直し）を書く。直す作業はこのスキルの外で、ユーザーの開発の流れ（TDD・コミットの分け方）に沿って進める。
+報告のあと、束ごとの扱いを AskUserQuestion で選んでもらう。出口と問いの形は対象で変わる。
+
+- **自分の差分**（パス・ブランチ、作者がユーザー本人の PR）: 直す束を multiSelect の 1 問で選んでもらう。選択肢には、直すと広がる範囲（ほかの PR・テスト・照合のやり直し）を書く。直す作業はこのスキルの外で、ユーザーの開発の流れ（TDD・コミットの分け方）に沿って進める
+- **他人の PR**: 束ごとに単一選択の問いを 1 つ作り、「保留中のインラインコメントにする」「後続の課題に起票する」「何もしない」から選んでもらう。1 回に出せるのは 4 問までなので、束が 5 つ以上なら分けて聞く。手順は [references/posting.md](references/posting.md)
+
+PR のコメントや課題の本文として外へ書くときは、書く前に、その本文を `evidence-verifier` で照合する。手順は [references/posting.md](references/posting.md)。
