@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: 差分・PR・指定したモジュールの設計を、シニアエンジニアの目でレビューする。同じ知識が複数の場所にあるか（コナーセンス）、責務の置き場所、SOLID の各原則、型の不変条件、呼ぶ順序への依存、過剰設計を、レンズごとの並列サブエージェントで見る。指摘は path:line の証拠・壊れる場面・直さなくてよい理由とともに、根本原因ごとに束ねて返す。「設計をレビューして」「SOLID になっているか」「責務に違和感がないか」「保守性を上げる直しを洗い出して」「ここはまとめられないか」で使う。バグ探し（→ code-review）、コードの簡素化そのもの（→ simplify）、規約違反の検査、仕様との照合（→ spec-verifier）には使わない。
+description: 差分・PR・指定したモジュールの設計を、シニアエンジニアの目でレビューする。同じ知識が複数の場所にあるか（コナーセンス）、責務の置き場所、SOLID の各原則、型の不変条件、呼ぶ順序への依存、過剰設計を、レンズごとの並列サブエージェントで見る。指摘は path:line の証拠・壊れる場面・直さなくてよい理由とともに、根本原因ごとに束ねて返す。「設計をレビューして」「SOLID になっているか」「責務に違和感がないか」「保守性を上げる直しを洗い出して」「ここはまとめられないか」「もっと単純な方針はないか」で使う。バグ探し（→ code-review）、コードの簡素化そのもの（→ simplify）、規約違反の検査、仕様との照合（→ spec-verifier）には使わない。
 argument-hint: "[PR 番号 | ブランチ・コミット（基点） | パス]"
 ---
 
@@ -47,7 +47,7 @@ argument-hint: "[PR 番号 | ブランチ・コミット（基点） | パス]"
 |---|---|---|
 | 知識の置き場所 | [references/knowledge-placement.md](references/knowledge-placement.md)・[references/solid.md](references/solid.md) の SRP・DIP | 同じ知識が複数の場所にあるか、変更が散らばるか、責務の境界、依存の向き |
 | 契約と型 | [references/contracts-and-types.md](references/contracts-and-types.md)・[references/solid.md](references/solid.md) の OCP・LSP・ISP | 公開範囲、継承・実装の約束、不変条件、呼ぶ順序への依存、名前 |
-| 簡潔さ | [references/simplicity.md](references/simplicity.md) | 過剰な抽象、浅いモジュール、委譲だけの層、先回りの汎用化 |
+| 簡潔さ | [references/simplicity.md](references/simplicity.md) | 過剰な抽象、浅いモジュール、委譲だけの層、先回りの汎用化、選ばなかった実装方針との比較、外部の仕様をコードで再現している量 |
 
 各レビュー役への指示には次を入れる。レビュー役はこのスキルを読み込んでいないので、参照ファイルは `${CLAUDE_SKILL_DIR}/references/<ファイル名>` のパスで渡して読ませる。
 
