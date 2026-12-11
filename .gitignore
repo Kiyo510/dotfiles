@@ -10,3 +10,6 @@ Brewfile.local
 
 # Alfred の設定は dotfiles で扱わない。古い setup.sh で入れた PC の作業ツリーに残った alfred/ を commit しないため
 alfred/
+
+# Python のバイトコード（スキルのスクリプトとテストを流すとできる）
+__pycache__/
