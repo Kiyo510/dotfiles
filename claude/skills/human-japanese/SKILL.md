@@ -2,6 +2,7 @@
 name: human-japanese
 description: 仕事の日本語（Slack の返信、PR の説明文、Jira のコメント、Confluence の報告書、調査メモ）を、人が書いたか AI が書いたか見分けられない文で書く・直す。natural-japanese の lint.py を先に流し、その上に、natural-japanese が拾わない癖（長さと量、足す接続詞、文の長さのそろい方、書き手の立場を消す一般論、ダッシュやコロンなどの記号、返信と依頼の型、直しすぎ）を直す規則を当てる。「人が書いたように」「AI っぽさを消して」「AI が書いたとばれないように」「この返信を自然にして」「PR の説明文を書いて（人らしく）」や、natural-japanese で直したのにまだ AI っぽいと言われたときに使う。論旨の検査（→ natural-japanese:critical-thinking）、書き手個人の文体をまねる依頼、英語の文章には使わない。
 argument-hint: "[write|fix] <お題・素材・対象のファイル>"
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/lint_extra.py" *)
 ---
 
 # human-japanese
@@ -55,7 +56,7 @@ cd "$NJ" && uv run scripts/lint.py --json --genre business <file>
 NJ の lint が拾わない癖の候補を並べる。標準ライブラリだけで動く。
 
 ```
-python3 ~/.claude/skills/human-japanese/scripts/lint_extra.py <file>
+python3 "${CLAUDE_SKILL_DIR}/scripts/lint_extra.py" <file>
 ```
 
 出る規則名と直す向きは次のとおり。どれも候補で、判断はしない。
