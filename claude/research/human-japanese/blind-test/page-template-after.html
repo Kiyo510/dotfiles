@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI の文はどっち（改善後）</title>
+<meta name="claude:search" content="日本語の短い文章を2つずつ並べ、どちらがAIの書いた文かを選ぶブラインドテストの回答ページ。40組を順に読んでAかBを選び、気づいた理由を書き添え、最後に回答の一覧をコピーする。罫線の入った用紙のような落ち着いた見た目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Schibsted+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 試験用紙。静かで、読むことだけに集中させる
+   IDEA: 罫線の入った回答用紙と、その横の答案欄
+   PICTURE: A と B の 2 枚の紙が並ぶ組そのもの。進み具合の目盛りを上に
+   COLOUR and TYPE: stone の地、黒の文字、brick の選択色。Noto Sans JP、数字は Schibsted Grotesk
+   LAYOUT: 1 列の組の並び。A／B は 2 列、600px 未満で縦に積む */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--paper:light-dark(#fff,#211e1b);--rule:light-dark(#cfc9c0,#3a3530);--mute:light-dark(#5c564f,#a8a097);--acc:light-dark(#c8371e,#ef6a50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 "Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,44px)/1.15 "Noto Sans JP",sans-serif;margin:0 0 12px;text-wrap:balance}
+.lead{max-width:68ch;margin:0;color:var(--mute)}
+.meter{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px max(5vw,16px)}
+.meter .in{max-width:1240px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.bar{flex:1;height:8px;background:var(--rule);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.num{font:700 15px "Schibsted Grotesk",sans-serif;white-space:nowrap}
+.pair{border-top:2px solid var(--ink);padding:22px 0 30px}
+.pair h2{font:700 15px/1.4 "Noto Sans JP",sans-serif;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.pair h2 b{font:700 22px "Schibsted Grotesk",sans-serif}
+.topic{color:var(--mute);font-size:14px;margin:0 0 14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px 20px 16px;display:flex;flex-direction:column;gap:14px}
+.card.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.card .lab{font:700 18px "Schibsted Grotesk",sans-serif}
+.card p{margin:0;white-space:pre-wrap;font-size:16px}
+.pick{margin-top:auto;align-self:flex-start;min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:22px;background:transparent;color:var(--ink);font:700 15px "Noto Sans JP",sans-serif;cursor:pointer}
+.card.on .pick{background:var(--acc);border-color:var(--acc);color:#fff}
+.pick:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.why{margin-top:14px;display:block;font-size:14px;color:var(--mute)}
+textarea{width:100%;font:16px/1.6 "Noto Sans JP",sans-serif;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}
+.out{border-top:2px solid var(--ink);padding-top:22px}
+.out h2{font:700 22px/1.3 "Noto Sans JP",sans-serif;margin:0 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{min-height:44px;padding:0 22px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font:700 15px "Noto Sans JP",sans-serif;cursor:pointer}
+.msg{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>どちらが AI の書いた文か選んでください</h1>
+  <p class="lead">40 組あります。各組の A と B は、同じお題で一方を人が、もう一方を Claude が書いたものです。AI だと思うほうの「これが AI」を押してください。迷ったら直感で選び、決め手があれば下の欄に一言残してください。回答はこのブラウザに保存されます。最後に一覧をコピーしてチャットに貼ってください。</p>
+</div>
+<div class="meter"><div class="in"><div class="bar"><i id="fill"></i></div><span class="num" id="count">0 / 40</span></div></div>
+<main class="band" id="list"></main>
+<section class="band out">
+  <h2>回答の一覧</h2>
+  <p class="msg">すべて選び終えたら「コピー」を押し、チャットに貼ってください。</p>
+  <textarea id="code" rows="8" readonly></textarea>
+  <div class="row"><button class="btn" id="copy" type="button">コピー</button><span class="msg" id="copied" aria-live="polite"></span></div>
+</section>
+<script>
+{
+const items=/*__DATA__*/[];
+const KEY='human-japanese-blind-after-v1';
+let st={pick:{},why:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.pick)st={pick:s.pick,why:s.why||{}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const list=document.getElementById('list');
+for(const it of items){
+  const sec=document.createElement('section');sec.className='pair';sec.id='pair-'+pad(it.id);
+  const h=document.createElement('h2');const b=document.createElement('b');b.textContent=pad(it.id);h.append(b,document.createTextNode('お題'));
+  const tp=document.createElement('p');tp.className='topic';tp.textContent=it.topic;
+  const two=document.createElement('div');two.className='two';
+  for(const side of ['A','B']){
+    const c=document.createElement('div');c.className='card';c.dataset.side=side;
+    const l=document.createElement('span');l.className='lab';l.textContent=side;
+    const p=document.createElement('p');p.textContent=side==='A'?it.a:it.b;
+    const btn=document.createElement('button');btn.type='button';btn.className='pick';btn.textContent='これが AI';
+    btn.addEventListener('click',()=>{st.pick[it.id]=side;save();render()});
+    c.append(l,p,btn);two.append(c);
+  }
+  const lab=document.createElement('label');lab.className='why';lab.textContent='決め手（任意）';
+  const ta=document.createElement('textarea');ta.rows=2;ta.value=st.why[it.id]||'';
+  ta.addEventListener('input',()=>{st.why[it.id]=ta.value;save();renderCode()});
+  lab.append(ta);
+  sec.append(h,tp,two,lab);list.append(sec);
+}
+function renderCode(){
+  const lines=items.map(it=>{const w=(st.why[it.id]||'').replace(/\s+/g,' ').trim();return pad(it.id)+': '+(st.pick[it.id]||'-')+(w?' / '+w:'')});
+  document.getElementById('code').value=lines.join('\n');
+}
+function render(){
+  for(const it of items){
+    for(const c of document.querySelectorAll('#pair-'+pad(it.id)+' .card')){c.classList.toggle('on',st.pick[it.id]===c.dataset.side);c.querySelector('.pick').setAttribute('aria-pressed',st.pick[it.id]===c.dataset.side)}
+  }
+  const n=items.filter(it=>st.pick[it.id]).length;
+  document.getElementById('count').textContent=n+' / '+items.length;
+  document.getElementById('fill').style.width=(items.length?n/items.length*100:0)+'%';
+  renderCode();
+}
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t=document.getElementById('code').value;const m=document.getElementById('copied');
+  try{await navigator.clipboard.writeText(t);m.textContent='コピーしました'}catch(e){const ta=document.getElementById('code');ta.focus();ta.select();m.textContent='選択しました。⌘C でコピーしてください'}
+});
+render();
+}
+</script>
+</body>
+</html>
