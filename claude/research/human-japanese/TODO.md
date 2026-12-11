@@ -100,4 +100,9 @@
 - **完了条件**
   - `/skill-review` の確定した指摘を反映した
   - 上流の coji/natural-japanese に PR として出せる候補があれば、一覧にしてユーザーに提案した（出すかはユーザーが決める）
-- **進み具合**: 未着手
+- **進み具合**: 完了（c5caec3、8fe86f4）
+  - /skill-review の確定の指摘は 0 件。frontmatter のキー、description の 408 字（上限 1,536 字）、SKILL.md の行数、参照先の実在、秘密、時制依存を確かめた。基準は <https://code.claude.com/docs/en/skills.md> を 2026-12-11 に取得したもので、frontmatter の表と文字数の上限は取得ツールの要約を通して読んだ
+  - 助言 2 件をユーザーの承認を得て反映した（c5caec3）。lint_extra.py の呼び出しを `${CLAUDE_SKILL_DIR}` にし、frontmatter の `allowed-tools` で lint_extra.py だけを許可した。argument-hint の `<…>` を `[…]` にする軽い助言は提案から外した
+  - 上流への PR の候補 6 件を `upstream-candidates.md` に一覧にし（8fe86f4）、ユーザーに提案した。lint.py の指摘の見直しが 4 件（体言止め、TTR、文長の閾値、段落頭の接続詞）、NJ に無い規則が 2 件（返信と依頼の型、記号）。PR も issue も出していない。照合した NJ はローカルの v2.0.0 で、上流の最新版で直っていないかは確かめていない
+  - spec-verifier の判定は NEEDS_INPUT。未実装・仕様違いは無く、「確定が 0 件だったか」と「ユーザーに提案したか」が差分から判断できないという指摘だった。どちらもこのセッションの会話で確かめた
+  - Step 5 は未達のまま閉じているので、human-japanese の中身を直す作業は残っている（Step 5 の「やり直すときの手順」）
