@@ -1,0 +1,73 @@
+$ cd /Users/kiyofumi.sano/dotfiles/claude/research/human-japanese/evidence
+$ python3 -I aozora_measure.py terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card2339/fujino_mi.txt terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card2359/kagakushato_atama.txt terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card2509/tensaito_kokubo.txt terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card42388/denshato_furo.txt terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card43077/jishin_zakkan.txt terada:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/000042_card4668/tsunamito_ningen.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card53208/risshunno_tamago.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card53210/yukio_tsukuru_hanashi.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card53222/senkono_hi.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card53232/kagakuto_bunka.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card59765/kagakuno_genkai.txt nakaya:/private/tmp/claude-503/s/971956632531/scratchpad/aozora-raw/txt/001569_card59767/kagakuwa_yakuni_tatsuka.txt claude:claude-samples/01_essay_tensai.txt claude:claude-samples/02_essay_kagaku.txt claude:claude-samples/03_report_bousai.txt
+## 作品ごとの基本統計
+group	file	段落	文	字	文長平均	中央値	SD	CV	p10	p90	≤20字	≥80字	自己相関	読点/文	段落文数平均	段落CV	1文段落
+terada	fujino_mi.txt	10	48	2774	57.8	55.5	24.9	0.43	33.8	85.0	0.04	0.21	-0.12	1.40	4.80	0.62	0.10
+terada	kagakushato_atama.txt	22	86	3800	44.2	39.0	24.0	0.54	20.0	72.5	0.12	0.07	0.17	0.73	3.91	0.59	0.09
+terada	tensaito_kokubo.txt	27	102	7363	72.2	62.0	39.9	0.55	33.0	124.9	0.04	0.35	-0.00	1.21	3.78	0.57	0.04
+terada	denshato_furo.txt	21	95	4669	49.1	42.0	28.9	0.59	24.4	83.6	0.07	0.13	-0.12	0.81	4.52	0.86	0.19
+terada	jishin_zakkan.txt	28	95	4777	50.3	45.0	28.3	0.56	20.4	86.8	0.11	0.15	0.07	0.81	3.39	0.62	0.18
+terada	tsunamito_ningen.txt	23	85	4336	51.0	46.0	23.8	0.47	23.0	79.0	0.06	0.09	-0.00	1.28	3.70	0.55	0.13
+nakaya	risshunno_tamago.txt	38	189	8403	44.5	41.0	19.1	0.43	24.0	70.2	0.06	0.06	0.04	1.76	4.97	0.51	0.08
+nakaya	yukio_tsukuru_hanashi.txt	14	56	2879	51.4	52.0	20.4	0.40	25.0	80.0	0.02	0.11	0.16	1.16	4	0.64	0.14
+nakaya	senkono_hi.txt	7	21	1089	51.9	41.0	29.5	0.57	33.0	75.0	0.00	0.10	0.42	2.52	3	0.50	0.14
+nakaya	kagakuto_bunka.txt	11	65	3836	59.0	48.0	29.8	0.51	26.0	96.2	0.00	0.26	0.05	1.34	5.91	0.46	0.00
+nakaya	kagakuno_genkai.txt	36	185	8446	45.7	45.0	17.7	0.39	23.8	70.0	0.05	0.03	0.04	2.41	5.14	0.43	0.00
+nakaya	kagakuwa_yakuni_tatsuka.txt	103	393	20006	50.9	48.0	24.2	0.47	25.0	83.0	0.04	0.12	0.02	2.62	3.82	0.53	0.10
+claude	01_essay_tensai.txt	6	22	744	33.8	34.0	10.6	0.31	20.1	46.0	0.14	0.00	-0.08	1.18	3.67	0.13	0.00
+claude	02_essay_kagaku.txt	5	17	719	42.3	39.0	14.5	0.34	27.4	57.8	0.00	0.00	-0.13	1.76	3.40	0.14	0.00
+claude	03_report_bousai.txt	6	19	624	32.8	33.0	10.1	0.31	20.8	45.4	0.11	0.00	-0.22	1.32	3.17	0.50	0.17
+
+## 作品ごとの文末の分布（文数に対する割合）と、同じ文末の連続
+group	file	だ	である	です	ます	た(過去)	る	う段(る以外)	い(形容詞)	ない(否定)	体言止め	か(疑問)	ね/よ等(終助詞)	括弧閉じ	その他	連続最大	連続平均	3連以上の文の割合
+terada	fujino_mi.txt	0.00	0.25	0.00	0.00	0.40	0.21	0.02	0.02	0.10	0.00	0.00	0.00	0.00	0.00	9	1.55	0.35
+terada	kagakushato_atama.txt	0.00	0.36	0.00	0.00	0.01	0.31	0.03	0.07	0.21	0.00	0.00	0.00	0.00	0.00	8	1.62	0.43
+terada	tensaito_kokubo.txt	0.00	0.49	0.00	0.00	0.05	0.30	0.03	0.01	0.09	0.00	0.03	0.00	0.00	0.00	8	1.70	0.37
+terada	denshato_furo.txt	0.02	0.14	0.00	0.00	0.29	0.29	0.03	0.03	0.14	0.02	0.02	0.00	0.00	0.01	10	1.61	0.37
+terada	jishin_zakkan.txt	0.01	0.35	0.00	0.00	0.04	0.33	0.02	0.02	0.18	0.00	0.05	0.00	0.00	0.00	4	1.30	0.07
+terada	tsunamito_ningen.txt	0.00	0.58	0.00	0.00	0.02	0.25	0.02	0.04	0.06	0.00	0.01	0.00	0.02	0.00	11	1.85	0.45
+nakaya	risshunno_tamago.txt	0.00	0.47	0.00	0.00	0.16	0.20	0.05	0.02	0.10	0.00	0.00	0.00	0.00	0.01	8	1.56	0.33
+nakaya	yukio_tsukuru_hanashi.txt	0.00	0.34	0.00	0.00	0.36	0.14	0.00	0.02	0.11	0.02	0.02	0.00	0.00	0.00	7	1.47	0.25
+nakaya	senkono_hi.txt	0.00	0.33	0.00	0.00	0.14	0.33	0.05	0.00	0.10	0.00	0.00	0.00	0.05	0.00	4	1.62	0.33
+nakaya	kagakuto_bunka.txt	0.00	0.49	0.00	0.00	0.00	0.29	0.06	0.05	0.11	0.00	0.00	0.00	0.00	0.00	4	1.41	0.26
+nakaya	kagakuno_genkai.txt	0.00	0.34	0.00	0.00	0.01	0.33	0.04	0.04	0.23	0.00	0.00	0.00	0.00	0.01	5	1.40	0.28
+nakaya	kagakuwa_yakuni_tatsuka.txt	0.00	0.41	0.00	0.00	0.10	0.22	0.06	0.04	0.17	0.00	0.01	0.00	0.01	0.00	5	1.41	0.21
+claude	01_essay_tensai.txt	0.00	0.14	0.00	0.00	0.09	0.36	0.09	0.05	0.18	0.00	0.09	0.00	0.00	0.00	2	1.05	0.00
+claude	02_essay_kagaku.txt	0.06	0.18	0.00	0.00	0.06	0.35	0.12	0.00	0.24	0.00	0.00	0.00	0.00	0.00	1	1	0.00
+claude	03_report_bousai.txt	0.00	0.00	0.26	0.74	0.00	0.00	0.00	0.00	0.00	0.00	0.00	0.00	0.00	0.00	5	2.71	0.84
+
+## 作品ごとの接続詞（文頭、1,000文あたり）と文字種
+group	file	接続詞で始まる文/1000文	段落頭が接続詞の割合	漢字率	カタカナ率	ひらがな率	カタカナ語/1000字	読点/100字
+terada	fujino_mi.txt	229.2	0.00	0.310	0.016	0.672	4.2	2.42
+terada	kagakushato_atama.txt	197.7	0.14	0.306	0.005	0.690	0.8	1.66
+terada	tensaito_kokubo.txt	127.5	0.11	0.360	0.007	0.633	1.8	1.67
+terada	denshato_furo.txt	157.9	0.10	0.348	0.025	0.623	5.8	1.65
+terada	jishin_zakkan.txt	200.0	0.07	0.406	0.007	0.580	1.7	1.61
+terada	tsunamito_ningen.txt	164.7	0.17	0.371	0.001	0.628	0.2	2.51
+nakaya	risshunno_tamago.txt	227.5	0.21	0.343	0.016	0.639	4.1	3.95
+nakaya	yukio_tsukuru_hanashi.txt	142.9	0.00	0.379	0.005	0.614	1.1	2.26
+nakaya	senkono_hi.txt	190.5	0.00	0.358	0.008	0.634	2.0	4.87
+nakaya	kagakuto_bunka.txt	323.1	0.27	0.346	0.011	0.643	2.2	2.27
+nakaya	kagakuno_genkai.txt	275.7	0.25	0.342	0.018	0.640	4.9	5.28
+nakaya	kagakuwa_yakuni_tatsuka.txt	223.9	0.17	0.327	0.019	0.652	5.3	5.14
+claude	01_essay_tensai.txt	363.6	0.33	0.342	0.004	0.653	1.4	3.49
+claude	02_essay_kagaku.txt	352.9	0.60	0.349	0.003	0.648	1.5	4.17
+claude	03_report_bousai.txt	263.2	0.50	0.442	0.042	0.504	8.7	4.01
+
+## グループごとの集計（文はすべてまとめて計算。CV と段落CVは作品ごとの値の平均）
+group	作品	文	文長平均	中央値	SD	CV(まとめて)	CV(作品平均)	≤20字	≥80字	読点/文	段落文数平均	1文段落	段落CV(作品平均)	接続詞/1000文	3連以上の文の割合	連続最大	漢字率	カタカナ率
+terada	6	511	54.2	47.0	31.0	0.57	0.52	0.07	0.17	1.01	3.90	0.12	0.63	174.2	0.34	11	0.355	0.010
+nakaya	6	909	49.1	45.0	22.7	0.46	0.46	0.04	0.10	2.21	4.35	0.08	0.51	236.5	0.26	8	0.339	0.016
+claude	3	58	36.0	34.0	12.4	0.35	0.32	0.09	0.00	1.40	3.41	0.06	0.26	327.6	0.28	5	0.374	0.015
+
+## グループごとの文末の分布（まとめて）
+group	だ	である	です	ます	た(過去)	る	う段(る以外)	い(形容詞)	ない(否定)	体言止め	か(疑問)	ね/よ等(終助詞)	括弧閉じ	その他
+terada	0.01	0.37	0.00	0.00	0.12	0.29	0.03	0.03	0.13	0.00	0.02	0.00	0.00	0.00
+nakaya	0.00	0.41	0.00	0.00	0.10	0.24	0.05	0.03	0.16	0.00	0.00	0.00	0.00	0.00
+claude	0.02	0.10	0.09	0.24	0.05	0.24	0.07	0.02	0.14	0.00	0.03	0.00	0.00	0.00
+
+## グループごとの接続詞の内訳（文頭、1,000文あたり。0 は省く）
+terada: しかし=72.4, それで=21.5, そして=13.7, また=9.8, それから=7.8, もっとも=7.8, ところが=5.9, すなわち=5.9, 例えば=5.9, たとえば=3.9, 一方=3.9, つまり=3.9, 先ず=3.9, 従って=3.9, そのため=2.0, しかも=2.0
+nakaya: しかし=71.5, それで=40.7, そして=20.9, もっとも=17.6, ところが=15.4, ところで=14.3, 例えば=9.9, 要するに=9.9, すなわち=7.7, 即ち=7.7, また=4.4, 従って=3.3, それでも=3.3, しかも=3.3, たとえば=2.2, まず=1.1, 次に=1.1, それから=1.1, だから=1.1
+claude: しかし=69.0, また=51.7, そのため=34.5, たとえば=34.5, さらに=34.5, だが=17.2, 一方=17.2, つまり=17.2, まず=17.2, 次に=17.2, なお=17.2
+
