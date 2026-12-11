@@ -58,7 +58,14 @@
   - 手順の最初で natural-japanese の `scripts/lint.py` を流し、そのあと Step 1 の `summary.md` から採った規則を当てる
   - 各規則に、根拠（findings のファイル）を追えるコメントか参照がある
   - やらないこと: natural-japanese のファイルは変更しない。ユーザーの文体プロファイルは作らない
-- **進み具合**: 未着手
+  - （実装中に足した）NJ の lint が拾わない癖を拾う `scripts/lint_extra.py` と、そのテスト `tests/test_lint_extra.py`（スキルのディレクトリで `python3 -m unittest discover -s tests`）が通る
+- **進み具合**: 完了（2aa617a、d3e52d6、8802763）
+  - SKILL.md は 177 行。規則は 8 節（直しすぎない、長さと量、文の長さ、接続詞、書き手の立場、言葉、記号、返信と依頼）で、summary.md §2 の 50 件のうち 44 件を番号付きで入れた。NJ と重なる 7 件は「NJ と同じ規則」として番号だけ挙げた。根拠の findings と例は `references/rules.md`、ブログ・エッセイ向けは `references/essay.md`
+  - 手順は、文書をファイルにする → NJ の lint.py（`--genre business` など）→ lint_extra.py → 規則を当てる → 仕上げ（lint の流し直し、calques.py、newfacts.py）。NJ の lint と調査が食い違う 4 つ（体言止めが無い、TTR、文長の閾値、段落頭の接続詞）は、このスキルの扱いを表にした
+  - lint_extra.py は標準ライブラリだけで動く。閾値は CV 0.35・60 字・8 文以上（aozora.md の計測から）。Claude の標本 3 本はすべて文長の検出にかかった。言い回しを話題にする文書（SKILL.md や summary.md）では `quote_emphasis` と句の検出が多く出る
+  - SKILL.md 自身を NJ の lint にかけて 0 件だった。lint_extra の検出は規則の例として引いた句だけ
+  - `~/.claude/skills/human-japanese` へのリンクは手で張った（`link.sh` を流しても同じものができる）。`.gitignore` に `__pycache__/` を足した（aafab94）
+  - 申し送り: Step 4 で CLAUDE.md の「重い推敲が要る文書は〜」を `human-japanese` に向ける。Step 5 で書き手のサブエージェントに渡すのは、Skill ツールで human-japanese を読み込ませる指示にする（Step 2 は natural-japanese を読み込ませた）
 
 ## Step 4: CLAUDE.md の「日本語の文体」を直す
 
