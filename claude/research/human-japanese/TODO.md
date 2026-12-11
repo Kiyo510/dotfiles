@@ -87,7 +87,10 @@
   - お題を 40 個作り、改善後のスキルで書いた文と人の文を組にする。作り方は Step 2 と同じで、人の段落を先に選び、その事実だけを AI の書き手に渡す。人の文は `blind-test/sources.md` の 20 段落と別の段落を使い、ユーザーが前回の記憶で当てられないようにする。出典は `blind-test/sources-after.md`、答えは `blind-test/answers-after.json` に置き、ページに答えを埋め込まない
   - ユーザーの正答率を `blind-test/result-after.md` に Step 2 と並べて記録する
   - 正解が 40 組中 25 組以下なら完了。超えたら、当てられた組で AI と分かった理由をユーザーに聞き、Step 3 に戻る
-- **進み具合**: 実装中（ffcfd94 でお題と答えを置いた。ユーザーの回答待ち）
+- **進み具合**: 未達のため Step 3 に戻る（ffcfd94 でお題と答えを置いた。結果は `blind-test/result-after.md`）
+  - 改善後の正答は 40 組中 30 組（75%）で、完了の線（25 組以下）を超えた。偶然で 30 組以上当たる確率は 0.1%。青空文庫の組は 6/8、技術ブログの組は 24/32。改善前の 11/20（55%）より当たっている
+  - AI の文が空行で 2 段落に分かれた 11 組は 10 組正解だったが、空行の無い 29 組でも 20 組正解（偶然で 3.1%）で、空行だけでは説明がつかない。改善前より当たった理由は 4 つの説明が残っていて絞れていない（`result-after.md` の表）
+  - 次にやること: 当てた 30 組で AI と分かった理由をユーザーに聞き（回答者は「決め手」の欄を書いていない）、`result-after.md` の末尾に足す。その答えをもとに Step 3 で human-japanese を直し、Step 5 をやり直す。やり直すときは、AI の文の空行を人の文にそろえる（Step 2 と比べるためにそのまま出したが、今回 11 組中 10 組で当たった）ことと、人の文はこれまでの 60 段落と別にすることを決め直す
   - 回答ページは非公開のアーティファクト「AI の文はどっち（改善後）」（<https://claude.ai/artifact/SZZEBcSbv4uYnHYqkqpzpJ>、slug は cf0020be-fc9e-48d6-9704-f6b01ca2f973）。`page-template-after.html` と `build_page.py`（seed 20261212）から作った。AI が A の組が 22、B の組が 18
   - 申し送り: 回答が貼られたら `answers-after.json` の `ai_side` と照合し、C（青空文庫）と D（技術ブログ）を分けて集計して `result-after.md` に Step 2 と並べて書く。組み立てに使った `topics.json`・`human.json`・`ai.json` はスクラッチパッド（`/private/tmp/claude-503/s/485010079089/scratchpad/`）にしか無い。AI の文は `answers-after.json` にあり、人の文は `sources-after.md` の URL と書き出しから取り直せる
 
