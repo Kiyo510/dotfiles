@@ -3,6 +3,10 @@
 # 公開リポジトリに仕事固有語が入っていないかを調べる。
 # 語のリストは git 管理外の ~/.dotfiles-private-words（1 行 1 語）に置き、ここには書かない。
 #
+# 公開してよいと確かめた箇所は、git 管理外の ~/.dotfiles-private-words-allow（無くてもよい）に
+# 「<リポジトリからのパス><TAB><語>」の 1 行で書くと、そのファイルでだけその語を数えない。
+# 公開の技術ブログの記事を出典に引くときのように、語が仕事と結びつかない箇所に使う。ほかの語は同じファイルでも数える。
+#
 # 対象は公開される側のテキストだけ: git の追跡ファイルと、ignore されていない未追跡ファイル。
 # ファイル名は -z で受け取る（日本語名がエスケープされて漏れないように）。バイナリは grep -I で除く。Claude Code のシェルでは grep が ugrep に置き換わるので command grep を使う。
 #
@@ -11,6 +15,7 @@
 set -eu
 
 WORDS="${DOTFILES_PRIVATE_WORDS:-$HOME/.dotfiles-private-words}"
+ALLOW="${DOTFILES_PRIVATE_WORDS_ALLOW:-$HOME/.dotfiles-private-words-allow}"
 
 cd "$(dirname "$0")/.."
 
@@ -19,15 +24,35 @@ if [[ ! -f "$WORDS" ]]; then
     exit 1
 fi
 
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
 # 空行が混ざると全行に当たるので除く
-patterns="$(mktemp)"
-trap 'rm -f "$patterns"' EXIT
-command grep -v '^[[:space:]]*$' "$WORDS" >"$patterns" || true
+command grep -v '^[[:space:]]*$' "$WORDS" >"$tmp/patterns" || true
+
+# 除外を持つファイルの一覧（パスの重複なし）
+: >"$tmp/allow"
+if [[ -f "$ALLOW" ]]; then
+    command grep -v '^[[:space:]]*$' "$ALLOW" | command grep -v '^#' >"$tmp/allow" || true
+fi
+cut -f1 "$tmp/allow" | sort -u >"$tmp/allow-files"
+
+# 除外を持たないファイルはまとめて、持つファイルはそのファイルで除く語を抜いた語のリストで 1 つずつ調べる
+{ git ls-files -z; git ls-files -z --others --exclude-standard; } \
+    | while IFS= read -r -d '' f; do [[ -f "$f" ]] && printf '%s\0' "$f"; done >"$tmp/files"
 
 hits="$(
-    { git ls-files -z; git ls-files -z --others --exclude-standard; } \
-        | while IFS= read -r -d '' f; do [[ -f "$f" ]] && printf '%s\0' "$f"; done \
-        | xargs -0 command grep -IniFf "$patterns" || true
+    while IFS= read -r -d '' f; do
+        command grep -qxF -- "$f" "$tmp/allow-files" || printf '%s\0' "$f"
+    done <"$tmp/files" | xargs -0 command grep -IniFf "$tmp/patterns" || true
+
+    while IFS= read -r f; do
+        [[ -f "$f" ]] || continue
+        awk -F'\t' -v f="$f" '$1 == f { print tolower($2) }' "$tmp/allow" >"$tmp/skip"
+        awk 'NR == FNR { skip[$0] = 1; next } !(tolower($0) in skip)' "$tmp/skip" "$tmp/patterns" >"$tmp/patterns-f"
+        [[ -s "$tmp/patterns-f" ]] || continue
+        command grep -IniFf "$tmp/patterns-f" -- "$f" | sed "s|^|$f:|" || true
+    done <"$tmp/allow-files"
 )"
 
 if [[ -n "$hits" ]]; then

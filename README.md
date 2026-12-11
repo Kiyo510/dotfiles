@@ -100,6 +100,7 @@ Homebrew は公式でない tap の formula を、信頼を登録するまで読
 | `~/.claude/CLAUDE.company.md` | 仕事用の Claude Code への指示。`claude/CLAUDE.md` の末尾から `@` で読み込む | import が空振りするだけで、エラーは出ない |
 | `~/.claude/settings.company.json` | 仕事用の Claude Code の設定（権限・フック・プラグインなど）。`make claude-settings` が base とマージする | base だけで生成する |
 | `~/.dotfiles-private-words` | 公開してはいけない語のリスト（1 行 1 語）。`make check-private` が読む | `make check-private` が警告して失敗する。ほかには影響しない |
+| `~/.dotfiles-private-words-allow` | 公開してよいと確かめた箇所（`<パス><TAB><語>`）。そのファイルでだけその語を数えない | 除外なしで数える |
 | `~/.config/spotlight-priority-files` | スキル spotlight-reindex-fix で優先して索引させるファイル（1 行 1 パス） | 優先取り込みを何もしない |
 | `~/.gitconfig.local` | マシン固有の git の設定。仕事の private リポジトリを ssh で取る、org に絞った `insteadOf`（例: `[url "git@github.com:<org>/"] insteadOf = https://github.com/<org>/`）を置く。`.gitconfig` の末尾で `[include]` する | 取得はすべて https、push は ssh になる。https の URL で private リポジトリを取る道具（go の private モジュールなど）は認証で落ちることがある |
 | `~/dotfiles/Brewfile.local` | 公開したくない tap・formula・mas のアプリ（仕事用の mas のアプリもここに置く） | `make brew-bundle-work` が飛ばす |
