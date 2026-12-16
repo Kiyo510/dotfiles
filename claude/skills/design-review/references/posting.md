@@ -63,6 +63,14 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    ```
 
 7. 送信（`submit`）はしない。保留中のレビューの URL を伝え、送信はユーザーに任せる
+8. 解決済みのスレッドに返信したときは、送信を待って未解決に戻すスクリプトを、Bash の `run_in_background` で動かす。送信前に戻すと、返信の本文が見えないまま未解決だけが作者に見えるため。スクリプトは 60 秒ごとにレビューの状態を見て、送信されたら（`COMMENTED`・`APPROVED`・`CHANGES_REQUESTED`）スレッドを未解決に戻して終わる。レビューが消されたら、戻さずに終わる
+
+   ```bash
+   # <スキルのディレクトリ> は SKILL.md のあるディレクトリ（参照ファイルでは ${CLAUDE_SKILL_DIR} が置き換わらないため）
+   bash <スキルのディレクトリ>/scripts/unresolve-after-submit.sh <owner/repo> <n> <レビューの databaseId> <PRRT_…> [<PRRT_…>...]
+   ```
+
+   このセッションが閉じるとスクリプトも止まる。ユーザーへの報告で、送信まではセッションを開いたままにすること、閉じたなら送信後に「未解決に戻して」と頼めばよいことを伝える
 
 保留中のコメントを直すときは、GraphQL の `updatePullRequestReviewComment`（コメントの node_id `PRRC_…`）を使う。REST の `PATCH pulls/comments/<id>` は保留中のコメントに 404 を返す。別のスレッドへ移すときは、移す先に返信を足してから `deletePullRequestReviewComment` で元を消す。
 
