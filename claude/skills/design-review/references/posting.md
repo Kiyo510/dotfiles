@@ -22,6 +22,7 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
 - この PR で直さなくてよいもの（手順 5 の「後続に回せる」）は「別 PR でよいので」「この PR では対応不要です！」と書く。「直すと良い」の束には書かない。とくに、後続の課題で呼び出し元が増える前に閉じたい直しは、「この PR で直しておくと、<課題> で呼び出し元が増える前に閉じられます」のように、この PR で直す理由を書く
 - 文末に 🙏🏻 や 👍 を添えることがある
 - レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。解決済みのスレッドに返信したときは、「うちN点は解決済みだったスレッドへの返信なので、未解決に戻しています。」と、返信へのリンク（`https://github.com/<owner>/<repo>/pull/<n>#discussion_r<コメントの databaseId>`）を続ける。送信は手順 7 の承認を得てから行う
+- 「N点」は、このレビューで足したコメントの本数にする。既存のスレッドへの返信も 1 点に数える。作者から見れば、どれも返事が要るコメントであるため
 
 ## 接頭辞を付ける
 
@@ -62,7 +63,11 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    gh api graphql -f query='mutation($r:ID!,$t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewId:$r,pullRequestReviewThreadId:$t,body:$b}){comment{databaseId}}}' -f r=<レビューの node_id> -f t=<スレッドの id（PRRT_…）> -F b=@reply.md
    ```
 
-7. 送信してよいかを AskUserQuestion で聞く。承認なしに送信しない。問いには、保留中のレビューの URL、コメントの本数、レビュー本文の全文、未解決に戻すスレッド（返信先が解決済みだったもの）を書く。選択肢は「Comment で送信」「Request changes で送信」「Approve で送信」「送信しない（自分で送る）」の 4 つ。本文を直したいときは「Other」かメモで受け取り、直した本文で聞き直す
+7. 送信してよいかを AskUserQuestion で聞く。承認なしに送信しない。問いには、保留中のレビューの URL、コメントの本数、レビュー本文の全文、未解決に戻すスレッド（返信先が解決済みだったもの）を書く。選択肢は「Comment で送信」「Request changes で送信」「Approve で送信」「送信しない（自分で送る）」の 4 つ。勧める種類を先頭に置いて「(Recommended)」を付け、次の基準で選ぶ。本文を直したいときは「Other」かメモで受け取り、直した本文で聞き直す
+   - 重要度が「直すべき」の束がある → Request changes
+   - 「直すべき」が無く、「直すと良い」以下だけ → Comment。作者の判断に任せる指摘で、マージを止めないため
+   - 指摘が `[nit]` だけで、ほかに気になる点が無い → Approve
+   - ユーザーが前に Approve 済みの PR で、新しく「直すべき」を出す → Request changes にし、本文に「前回 Approve しましたが、<束の要点> の件でマージ前に見てほしいです」と、Approve を取り消す理由を書く。Approve が残ったままだと、そのままマージされうるため
 8. 承認されたら、承認された本文と種類で送信する。送信の結果の `state` が送信済み（`COMMENTED`・`CHANGES_REQUESTED`・`APPROVED`）になったのを確かめてから、返信先が解決済みだったスレッドを未解決に戻す。送信より先に戻すと、返信の本文が見えないまま未解決だけが作者に見えるため。戻したら `isResolved` を読み直して確かめる
 
    ```bash
