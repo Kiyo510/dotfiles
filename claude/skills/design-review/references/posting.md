@@ -21,7 +21,7 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
 - 直したあとの形は ```` ```php ```` などのコード例で示す
 - この PR で直さなくてよいもの（手順 5 の「後続に回せる」）は「別 PR でよいので」「この PR では対応不要です！」と書く。「直すと良い」の束には書かない。とくに、後続の課題で呼び出し元が増える前に閉じたい直しは、「この PR で直しておくと、<課題> で呼び出し元が増える前に閉じられます」のように、この PR で直す理由を書く
 - 文末に 🙏🏻 や 👍 を添えることがある
-- 送信時のレビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。ただし送信はユーザーが行うので、この本文は案として伝えるだけにする
+- レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。送信はユーザーが行う
 
 ## 接頭辞を付ける
 
@@ -43,11 +43,11 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    - `gh api repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.state=="PENDING") | {id, node_id, user: .user.login}'`
 2. 束ごとに、本文と付ける場所（`path` と変更後の行番号。範囲なら開始行も）を決める。直し方が数行で書けるなら ```` ```suggestion ```` を付ける。suggestion の中身は、指定した行の範囲をそっくり置き換える内容にする
 3. 本文を照合する（下の「送る前に照合する」）
-4. 保留中のレビューが無ければ、`event` を付けずにレビューを作る。`event` を付けないと保留中のまま残る
+4. 保留中のレビューが無ければ、`event` を付けずに、送信時の本文（下の「レビュー本文」）を `body` に入れてレビューを作る。`event` を付けないと保留中のまま残る。本文が空のまま作った保留中のレビューは、送信するまで本文を足せない（GraphQL の `updatePullRequestReview` も REST の PUT も「Could not edit a review with a missing body.」で拒む）
 
    ```bash
    gh api -X POST repos/<owner>/<repo>/pulls/<n>/reviews --input review.json
-   # review.json: {"commit_id": "<headRefOid>", "comments": [{"path": "...", "start_line": 47, "start_side": "RIGHT", "line": 48, "side": "RIGHT", "body": "..."}]}
+   # review.json: {"commit_id": "<headRefOid>", "body": "...", "comments": [{"path": "...", "start_line": 47, "start_side": "RIGHT", "line": 48, "side": "RIGHT", "body": "..."}]}
    ```
 
 5. 保留中のレビューが既にあれば、GraphQL の `addPullRequestReviewThread` で足す（REST の `pulls/<n>/comments` は保留中のレビューに入らず、即時に公開される）
@@ -57,6 +57,8 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    ```
 
 6. 送信（`submit`）はしない。保留中のレビューの URL を伝え、送信はユーザーに任せる
+
+保留中のコメントを直すときは、GraphQL の `updatePullRequestReviewComment`（コメントの node_id `PRRC_…`）を使う。REST の `PATCH pulls/comments/<id>` は保留中のコメントに 404 を返す。
 
 本文は日本語で、提案 → 壊れる場面 → 直し方の順に書く。証拠のラベル（【確認済み】など）はコメントには書かない。代わりに、【推論】【未検証】の部分は「〜と見込んでいます（未確認）」のように、確かめていないことが分かる書き方にする。
 
