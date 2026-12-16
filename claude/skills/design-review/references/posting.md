@@ -21,7 +21,7 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
 - 直したあとの形は ```` ```php ```` などのコード例で示す
 - この PR で直さなくてよいもの（手順 5 の「後続に回せる」）は「別 PR でよいので」「この PR では対応不要です！」と書く。「直すと良い」の束には書かない。とくに、後続の課題で呼び出し元が増える前に閉じたい直しは、「この PR で直しておくと、<課題> で呼び出し元が増える前に閉じられます」のように、この PR で直す理由を書く
 - 文末に 🙏🏻 や 👍 を添えることがある
-- レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。送信はユーザーが行う
+- レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。解決済みのスレッドに返信したときは、「うちN点は解決済みだったスレッドへの返信なので、未解決に戻しています。」と、返信へのリンク（`https://github.com/<owner>/<repo>/pull/<n>#discussion_r<コメントの databaseId>`）を続ける。送信はユーザーが行う
 
 ## 接頭辞を付ける
 
@@ -41,7 +41,7 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
 
 1. 既に自分の保留中のレビューがあるかを確かめる。GitHub では 1 人が 1 つの PR に持てる保留中のレビューは 1 つだけ
    - `gh api repos/<owner>/<repo>/pulls/<n>/reviews --jq '.[] | select(.state=="PENDING") | {id, node_id, user: .user.login}'`
-2. 束ごとに、本文と付ける場所（`path` と変更後の行番号。範囲なら開始行も）を決める。直し方が数行で書けるなら ```` ```suggestion ```` を付ける。suggestion の中身は、指定した行の範囲をそっくり置き換える内容にする
+2. 束ごとに、既存のスレッド（SKILL.md 手順 2 で残したファイル）の続きにあたるかを決める。同じ論点・同じコミットでの対応・作者の理解を受けた指摘は、新しいスレッドを立てずにそのスレッドへの返信にする。冒頭で「<コミット> で〜してもらった件の続きです」と、どの返信を受けたかを書く。続きにあたらない束は、本文と付ける場所（`path` と変更後の行番号。範囲なら開始行も）を決める。直し方が数行で書けるなら ```` ```suggestion ```` を付ける。suggestion の中身は、指定した行の範囲をそっくり置き換える内容にする
 3. 本文を照合する（下の「送る前に照合する」）
 4. 保留中のレビューが無ければ、`event` を付けずに、送信時の本文（下の「レビュー本文」）を `body` に入れてレビューを作る。`event` を付けないと保留中のまま残る。本文が空のまま作った保留中のレビューは、送信するまで本文を足せない（GraphQL の `updatePullRequestReview` も REST の PUT も「Could not edit a review with a missing body.」で拒む）
 
@@ -56,9 +56,17 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    gh api graphql -f query='mutation($r:ID!,$b:String!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:"<path>",line:<行>,side:RIGHT,body:$b}){thread{comments(first:1){nodes{url}}}}}' -f r=<レビューの node_id> -f b="<本文>"
    ```
 
-6. 送信（`submit`）はしない。保留中のレビューの URL を伝え、送信はユーザーに任せる
+6. 既存のスレッドへの返信は、GraphQL の `addPullRequestReviewThreadReply` で保留中のレビューに入れる（REST のレビュー作成は `in_reply_to` を受け付けない）。返信先が解決済みのスレッドは、返信しても畳まれたままで作者が見落とすので、レビュー本文に返信先を書く
 
-保留中のコメントを直すときは、GraphQL の `updatePullRequestReviewComment`（コメントの node_id `PRRC_…`）を使う。REST の `PATCH pulls/comments/<id>` は保留中のコメントに 404 を返す。
+   ```bash
+   gh api graphql -f query='mutation($r:ID!,$t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewId:$r,pullRequestReviewThreadId:$t,body:$b}){comment{databaseId}}}' -f r=<レビューの node_id> -f t=<スレッドの id（PRRT_…）> -F b=@reply.md
+   ```
+
+7. 送信（`submit`）はしない。保留中のレビューの URL を伝え、送信はユーザーに任せる
+
+保留中のコメントを直すときは、GraphQL の `updatePullRequestReviewComment`（コメントの node_id `PRRC_…`）を使う。REST の `PATCH pulls/comments/<id>` は保留中のコメントに 404 を返す。別のスレッドへ移すときは、移す先に返信を足してから `deletePullRequestReviewComment` で元を消す。
+
+本文の行の参照は、`L30-31` のような相対の書き方にせず、`[File.php:30-31](https://github.com/<owner>/<repo>/blob/<headRefOid>/<path>#L30-L31)` のリンクにする。返信に移すと、別のファイルのスレッドに付いて何の行か分からなくなるため。
 
 本文は日本語で、提案 → 壊れる場面 → 直し方の順に書く。証拠のラベル（【確認済み】など）はコメントには書かない。代わりに、【推論】【未検証】の部分は「〜と見込んでいます（未確認）」のように、確かめていないことが分かる書き方にする。
 
