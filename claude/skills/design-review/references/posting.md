@@ -1,6 +1,6 @@
 # 他人の PR へのコメントと、後続の課題の起票
 
-対象が他人の PR のとき、束ごとに選ばれた出口（保留中のインラインコメント／後続の課題に起票／何もしない）を、ここの手順で行う。どちらも外へ書く作業なので、送る前に照合し、送ったものは保留中のまま残してユーザーが送信する。
+対象が他人の PR のとき、束ごとに選ばれた出口（保留中のインラインコメント／後続の課題に起票／何もしない）を、ここの手順で行う。どちらも外へ書く作業なので、送る前に照合する。コメントは保留中のレビューに入れ、送信はユーザーの承認を得てから行う。
 
 ## 過去のコメントで口調と接頭辞をそろえる
 
@@ -21,7 +21,7 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
 - 直したあとの形は ```` ```php ```` などのコード例で示す
 - この PR で直さなくてよいもの（手順 5 の「後続に回せる」）は「別 PR でよいので」「この PR では対応不要です！」と書く。「直すと良い」の束には書かない。とくに、後続の課題で呼び出し元が増える前に閉じたい直しは、「この PR で直しておくと、<課題> で呼び出し元が増える前に閉じられます」のように、この PR で直す理由を書く
 - 文末に 🙏🏻 や 👍 を添えることがある
-- レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。解決済みのスレッドに返信したときは、「うちN点は解決済みだったスレッドへの返信なので、未解決に戻しています。」と、返信へのリンク（`https://github.com/<owner>/<repo>/pull/<n>#discussion_r<コメントの databaseId>`）を続ける。送信はユーザーが行う
+- レビュー本文は「@作者 N点コメントしました。ご確認おねがいいたしますmm」の形。解決済みのスレッドに返信したときは、「うちN点は解決済みだったスレッドへの返信なので、未解決に戻しています。」と、返信へのリンク（`https://github.com/<owner>/<repo>/pull/<n>#discussion_r<コメントの databaseId>`）を続ける。送信は手順 7 の承認を得てから行う
 
 ## 接頭辞を付ける
 
@@ -62,8 +62,16 @@ gh api graphql -f query="query{search(query:\"repo:<owner>/<repo> is:pr reviewed
    gh api graphql -f query='mutation($r:ID!,$t:ID!,$b:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewId:$r,pullRequestReviewThreadId:$t,body:$b}){comment{databaseId}}}' -f r=<レビューの node_id> -f t=<スレッドの id（PRRT_…）> -F b=@reply.md
    ```
 
-7. 送信（`submit`）はしない。保留中のレビューの URL を伝え、送信はユーザーに任せる
-8. 解決済みのスレッドに返信したときは、送信を待って未解決に戻すスクリプトを、Bash の `run_in_background` で動かす。送信前に戻すと、返信の本文が見えないまま未解決だけが作者に見えるため。スクリプトは 60 秒ごとにレビューの状態を見て、送信されたら（`COMMENTED`・`APPROVED`・`CHANGES_REQUESTED`）スレッドを未解決に戻して終わる。レビューが消されたら、戻さずに終わる
+7. 送信してよいかを AskUserQuestion で聞く。承認なしに送信しない。問いには、保留中のレビューの URL、コメントの本数、レビュー本文の全文、未解決に戻すスレッド（返信先が解決済みだったもの）を書く。選択肢は「Comment で送信」「Request changes で送信」「Approve で送信」「送信しない（自分で送る）」の 4 つ。本文を直したいときは「Other」かメモで受け取り、直した本文で聞き直す
+8. 承認されたら、承認された本文と種類で送信する。送信の結果の `state` が送信済み（`COMMENTED`・`CHANGES_REQUESTED`・`APPROVED`）になったのを確かめてから、返信先が解決済みだったスレッドを未解決に戻す。送信より先に戻すと、返信の本文が見えないまま未解決だけが作者に見えるため。戻したら `isResolved` を読み直して確かめる
+
+   ```bash
+   gh api graphql -f query='mutation($r:ID!,$b:String!){submitPullRequestReview(input:{pullRequestReviewId:$r,event:COMMENT,body:$b}){pullRequestReview{state submittedAt url}}}' -f r=<レビューの node_id> -F b=@review_body.md
+   # event は COMMENT・REQUEST_CHANGES・APPROVE のどれか
+   gh api graphql -f query='mutation{unresolveReviewThread(input:{threadId:"<PRRT_…>"}){thread{isResolved}}}'
+   ```
+
+9. 「送信しない（自分で送る）」が選ばれたら、保留中のまま残す。解決済みのスレッドに返信していれば、送信を待って未解決に戻すスクリプトを Bash の `run_in_background` で動かす。スクリプトは 60 秒ごとにレビューの状態を見て、送信されたらスレッドを未解決に戻して終わる。レビューが消されたら、戻さずに終わる
 
    ```bash
    # <スキルのディレクトリ> は SKILL.md のあるディレクトリ（参照ファイルでは ${CLAUDE_SKILL_DIR} が置き換わらないため）
