@@ -314,6 +314,8 @@ cask "karabiner-elements"
 cask "macskk"
 # Reverse proxy, secure introspectable tunnels to localhost
 cask "ngrok"
+# Open-source software for live streaming and screen recording
+cask "obs"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
 # PHP IDE by JetBrains
