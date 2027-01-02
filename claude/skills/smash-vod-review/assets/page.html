@@ -47,7 +47,7 @@ a{color:var(--win)}
 <div id="lead"></div>
 
 <h2>対戦相手のキャラごとの勝敗</h2>
-<p>対戦数の多い順です。勝率は勝敗が分かった試合だけで出しています。</p>
+<p>対戦数の多い順です。勝率は勝敗が分かった試合だけで出しています。<span id="tun"></span></p>
 <div class="scroll"><table id="foes"></table></div>
 
 <h2>試合の一覧</h2>
@@ -86,6 +86,7 @@ const day=JSON.parse($("data").textContent);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ts=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const nf=v=>v==null?"読めず":v.toLocaleString("en-US");
+const tu=m=>m.timeup?`サドンデス（タイムアップ時 自分 ${m.timeup.me??"?"}%・相手 ${m.timeup.opp??"?"}%、ゲームでは${m.timeup.game}）`:"";
 const res=r=>`<span class="${r==="勝"?"win":r==="負"?"lose":"sub"}">${esc(r)}</span>`;
 const R=day.recordings,multi=R.length>1;
 // 録画ごとの配列を 1 日分にまとめる。r=録画、g=試合
@@ -114,7 +115,8 @@ tbl("foes",["相手のキャラ","試合","勝敗","勝率",...(det.length?["復
   const k=wl(a);
   return `<tr><td class="n">${esc(c)}</td><td class="n">${a.length}</td><td class="n">${k.w} 勝 ${k.l} 敗${k.u?`（不明 ${k.u}）`:""}</td><td class="n">${rate(k)}</td>${det.length?`<td class="n">${a.some(m=>m.r.detail)?miss.get(c)||0:"—"}</td>`:""}<td>${a.map(m=>`<span class="n">${multi?esc(m.r.start)+" ":""}#${m.n}（${ts(m.t)}）${res(m.result)}</span>`).join("、")}</td></tr>`}));
 
-$("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)} の録画：${c.w} 勝 ${c.l} 敗${c.u?`（不明 ${c.u}）`:""}</h3>${r.summary?`<p>${esc(r.summary)}</p>`:""}<div class="band">`+r.matches.map(m=>`<div class="${m.result==="勝"?"w":m.result==="負"?"":"u"}">#${m.n}　${ts(m.t)}　${res(m.result)}<br>${esc(m.opp)}<br><small>${esc([m.name,m.note].filter(Boolean).join("／"))}</small></div>`).join("")+"</div>"}).join("");
+if(M.some(m=>m.timeup))$("tun").textContent="サドンデスになった試合は、タイムアップの時点で％が低いほうを勝ちとして数えています。ゲームの結果とは違うことがあります。";
+$("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)} の録画：${c.w} 勝 ${c.l} 敗${c.u?`（不明 ${c.u}）`:""}</h3>${r.summary?`<p>${esc(r.summary)}</p>`:""}<div class="band">`+r.matches.map(m=>`<div class="${m.result==="勝"?"w":m.result==="負"?"":"u"}">#${m.n}　${ts(m.t)}　${res(m.result)}<br>${esc(m.opp)}<br><small>${esc([m.name,tu(m),m.note].filter(Boolean).join("／"))}</small></div>`).join("")+"</div>"}).join("");
 
 if(det.length){
   const skip=R.filter(r=>!r.detail).map(r=>r.start);

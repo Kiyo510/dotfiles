@@ -17,6 +17,16 @@ KIND = {"復帰ミス", "復帰ミスの疑い", "復帰阻止", "スマッシ�
 MISS = {"横B で台の下や崖の下へ入った", "上B で崖をつかめなかった", "上B が届かなかった", "上B を出さなかった", "その他"}
 
 
+def timeup_result(timeup: dict) -> str:
+    """サドンデスになった試合の勝敗。タイムアップの時点で％が低いほうを勝ちとし、同じならゲームの結果に従う。"""
+    me, opp = timeup.get("me"), timeup.get("opp")
+    if me is None or opp is None:
+        return "不明"
+    if float(me) == float(opp):
+        return timeup["game"]
+    return "勝" if float(me) < float(opp) else "負"
+
+
 def check(day: dict) -> list[str]:
     errors: list[str] = []
 
@@ -51,6 +61,16 @@ def check(day: dict) -> list[str]:
         for m in matches:
             if m["result"] not in RESULTS:
                 errors.append(f"{label} #{m['n']}: result が {m['result']}")
+            if (timeup := m.get("timeup")) is None:
+                continue
+            percents = [timeup.get("me"), timeup.get("opp")]
+            if timeup.get("game") not in RESULTS or not {"me", "opp"} <= timeup.keys() or any(
+                p is not None and not PERCENT.fullmatch(str(p)) for p in percents
+            ):
+                errors.append(f"{label} #{m['n']}: timeup の me・opp・game が正しくない（{timeup}）")
+            elif m["result"] != timeup_result(timeup):
+                errors.append(f"{label} #{m['n']}: result が {m['result']} だが、タイムアップ時の％では {timeup_result(timeup)}")
+        timeups = {m["n"] for m in matches if m.get("timeup")}
         begins = [m["t"] for m in matches]
         if begins != sorted(begins):
             errors.append(f"{label}: 試合が時刻の順に並んでいない")
@@ -74,6 +94,8 @@ def check(day: dict) -> list[str]:
                     errors.append(f"{at}: pct がない")
                 elif x["pct"] is not None and not PERCENT.fullmatch(str(x["pct"])):
                     errors.append(f"{at}: pct が数字ではない（{x['pct']}）")
+                if x.get("sudden") and x["n"] not in timeups:
+                    errors.append(f"{at}: サドンデスの場面なのに、試合に timeup がない")
                 if key == "deaths":
                     if x["kind"] not in KIND:
                         errors.append(f"{at}: kind が {x['kind']}")
