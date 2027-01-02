@@ -98,6 +98,11 @@ set_default com.apple.finder PathBarRootAtHome -bool yes
 ## Siri icon on menu ber
 set_default com.apple.Siri StatusMenuVisible -bool false
 
+# ========== 既定のブラウザ ==========
+if ! "$PROJECT_ROOT/scripts/default-browser.sh"; then
+    echo "既定のブラウザを Chrome にできませんでした。止めずに進めます（$PROJECT_ROOT/scripts/default-browser.sh で流し直す）" >&2
+fi
+
 # ========== killall ==========
 # 書いたときだけ再起動する。動いていないプロセスで killall が失敗しても止めない
 if [ "$MACOS_DEFAULTS_CHANGED" = 1 ]; then

@@ -85,7 +85,7 @@ master 以外のブランチにいるときは、作業中とみなして pull �
 8. submodule を取る
 9. Claude Code を公式のネイティブインストーラ（`curl -fsSL https://claude.ai/install.sh | bash`）で入れ（`~/.local/bin/claude` があれば飛ばす）、外部スキルを公式のプラグインのマーケットプレイスから `claude plugin marketplace add` と `claude plugin install` で入れる（入っていれば何もしない）。続けて `mise install` で Node・python・go と Go のツールを入れる（版はすべて `config/mise/config.toml` に固定して書く。入っている版は入れ直さないので、2 回目以降は何もしない。Go のツールを上げるときは `mise outdated --bump` で新しい版を見て、`config/mise/config.toml` を直す）
 10. VSCode の拡張のうち、`vscode/extensions` にあって入っていないものを入れる。入っている拡張の一覧を書き戻すのは `make sync-vscode` のときだけ
-11. macOS の設定を、今の値と違う項目だけ書く。書いたときだけ Dock や Finder を再起動する。z を入れる
+11. macOS の設定を、今の値と違う項目だけ書く。既定のブラウザが Chrome でなければ `scripts/default-browser.sh` で変える（macOS が確認のダイアログを出すので、端末のときだけ）。書いたときだけ Dock や Finder を再起動する。z を入れる
 12. `make doctor`
 
 Homebrew は公式でない tap の formula を、信頼を登録するまで読まない（`brew trust`）。Brewfile の `tap` の行に `trusted: true` を付けてあるので、`brew bundle` が tap の行を処理するときに信頼を登録する。手で `brew trust` を流す必要はない（入れ済みの formula では確かめた。新しい Mac で未導入の formula を入れる場面は試していない）。
