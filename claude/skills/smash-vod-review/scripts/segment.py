@@ -10,7 +10,7 @@ import sys
 pts = []
 for line in open(sys.argv[1], encoding="utf-8"):
     t, _, txt = line.rstrip("\n").partition("\t")
-    m = re.search(r"(?<!\d)([0-7]):(\d\d)\.\d\d", txt)
+    m = re.search(r"(?<!\d)([0-7]):([0-5]\d)\.\d\d", txt)
     if m:
         pts.append((float(t), int(m.group(1)) * 60 + int(m.group(2))))
 
