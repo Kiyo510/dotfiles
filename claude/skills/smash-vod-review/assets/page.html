@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#1d2126;--sub:#5d6670;--line:#dcdfe0;--win:#1f6fb2;--lose:#b5432f;--bar:#4a7fa8;--mark:#fff1c9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15181b;--card:#1e2226;--ink:#e8eaec;--sub:#a2abb4;--line:#343a40;--win:#72b4ea;--lose:#ef8f7c;--bar:#6fa3cb;--mark:#4a3d17}}
+:root[data-theme=dark]{--bg:#15181b;--card:#1e2226;--ink:#e8eaec;--sub:#a2abb4;--line:#343a40;--win:#72b4ea;--lose:#ef8f7c;--bar:#6fa3cb;--mark:#4a3d17}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.5rem;line-height:1.4;margin:0 0 8px}
+h2{font-size:1.15rem;line-height:1.5;margin:44px 0 8px}
+h3{font-size:1rem;margin:24px 0 6px}
+p{margin:0 0 12px;max-width:46em}
+.sub,small{color:var(--sub)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:20px 0}
+.nums div{background:var(--card);padding:12px 14px}
+.nums b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.4}
+.band{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.band div{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--lose);padding:6px 10px;font-size:13px;line-height:1.5}
+.band .u{border-left-color:var(--sub)}
+.band .w{border-left-color:var(--win)}
+.win{color:var(--win);font-weight:600}.lose{color:var(--lose);font-weight:600}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.t{min-width:15em}
+tr.miss{background:var(--mark)}
+.bars{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:13px;max-width:640px}
+.bars i{display:inline-block;height:14px;background:var(--bar);vertical-align:middle;margin-right:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 32px}
+li{margin-bottom:6px;max-width:46em}
+tr.grp td{font-weight:600;background:var(--bg)}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:0 0 8px}
+a{color:var(--win)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="headline"></h1>
+<p class="sub" id="sub"></p>
+<div class="nums" id="nums"></div>
+<div id="lead"></div>
+
+<h2>対戦相手のキャラごとの勝敗</h2>
+<p>対戦数の多い順です。勝率は勝敗が分かった試合だけで出しています。</p>
+<div class="scroll"><table id="foes"></table></div>
+
+<h2>試合の一覧</h2>
+<div id="bands"></div>
+
+<section id="detail">
+<h2>撃墜された場面</h2>
+<p id="dnote"></p>
+<h3>負けた試合</h3><div class="scroll"><table id="dl"></table></div>
+<h3>勝った試合</h3><div class="scroll"><table id="dw"></table></div>
+
+<h2>復帰ミス</h2>
+<p>崖に届く位置まで来ていて、落ちる間に攻撃を受けていないものを数えました。ゲームの結果画面の「自分で落ちた数」とは数え方が違います。</p>
+<div class="scroll"><table id="ms"></table></div>
+
+<h2>撃墜した場面</h2>
+<div class="scroll"><table id="kt"></table></div>
+
+<h2>技の集計</h2>
+<div class="two">
+<div><h3 id="kbh"></h3><div class="bars" id="kb"></div></div>
+<div><h3 id="dbh"></h3><div class="bars" id="db"></div></div>
+</div>
+</section>
+
+<h2>相手の戦闘力</h2>
+<p id="gs"></p>
+<div class="scroll"><table id="gt"></table></div>
+
+<h2>調べ方と範囲</h2>
+<ul id="common"></ul>
+<div id="notes"></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const day=JSON.parse($("data").textContent);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ts=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const nf=v=>v==null?"読めず":v.toLocaleString("en-US");
+const res=r=>`<span class="${r==="勝"?"win":r==="負"?"lose":"sub"}">${esc(r)}</span>`;
+const R=day.recordings,multi=R.length>1;
+// 録画ごとの配列を 1 日分にまとめる。r=録画、g=試合
+const M=R.flatMap(r=>r.matches.map(g=>({...g,r})));
+const pick=k=>R.flatMap(r=>(r[k]||[]).map(x=>({...x,r,g:r.matches.find(g=>g.n===x.n)})));
+const D=pick("deaths"),K=pick("kills");
+const wl=a=>{const w=a.filter(m=>m.result==="勝").length,l=a.filter(m=>m.result==="負").length;return{w,l,u:a.length-w-l}};
+const rate=c=>c.w+c.l?Math.round(c.w/(c.w+c.l)*100)+"%":"—";
+const group=(a,f)=>{const m=new Map();a.forEach(x=>{const k=f(x);m.has(k)?m.get(k).push(x):m.set(k,[x])});return[...m]};
+const tbl=(id,h,rows)=>{$(id).innerHTML="<thead><tr>"+h.map(x=>`<th>${x}</th>`).join("")+"</tr></thead><tbody>"+rows.join("")+"</tbody>"};
+const mt=(r,g)=>`<td class="n">#${g.n} ${esc(g.opp)}${multi?`<br><small>${esc(r.start)} の録画</small>`:""}</td>`;
+const isMiss=d=>d.kind==="復帰ミス";
+
+$("headline").textContent=day.headline;
+$("sub").textContent=`${day.date}、使用キャラは${day.character}。録画 ${R.length} 本。試合の番号は録画の中での順番、時刻はその録画の再生位置（分:秒）です。`;
+$("lead").innerHTML=(day.lead||[]).map(p=>`<p>${esc(p)}</p>`).join("");
+const all=wl(M),det=R.filter(r=>r.detail);
+const nums=[["勝敗",`${all.w} 勝 ${all.l} 敗`,`勝率 ${rate(all)}${all.u?`、ほかに不明 ${all.u}`:""}`]];
+const first=M.find(m=>m.before!=null)?.before,last=M.findLast(m=>m.after!=null)?.after;
+if(first!=null&&last!=null)nums.push(["世界戦闘力",(last>=first?"+":"−")+nf(Math.abs(last-first)),`${nf(first)} → ${nf(last)}`]);
+if(det.length)nums.push(["撃墜された（見えた分）",D.length+" 回"],["撃墜した（見えた分）",K.length+" 回"],["復帰ミス",D.filter(isMiss).length+" 回",`ほかに疑い ${D.filter(d=>d.kind==="復帰ミスの疑い").length} 回`]);
+$("nums").innerHTML=nums.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:""}</div>`).join("");
+
+const miss=new Map();D.filter(isMiss).forEach(d=>{const k=d.g.opp;miss.set(k,(miss.get(k)||0)+1)});
+tbl("foes",["相手のキャラ","試合","勝敗","勝率",...(det.length?["復帰ミス"]:[]),"試合（開始時刻）"],group(M,m=>m.opp).sort((a,b)=>b[1].length-a[1].length||wl(b[1]).w-wl(a[1]).w).map(([c,a])=>{
+  const k=wl(a);
+  return `<tr><td class="n">${esc(c)}</td><td class="n">${a.length}</td><td class="n">${k.w} 勝 ${k.l} 敗${k.u?`（不明 ${k.u}）`:""}</td><td class="n">${rate(k)}</td>${det.length?`<td class="n">${a.some(m=>m.r.detail)?miss.get(c)||0:"—"}</td>`:""}<td>${a.map(m=>`<span class="n">${multi?esc(m.r.start)+" ":""}#${m.n}（${ts(m.t)}）${res(m.result)}</span>`).join("、")}</td></tr>`}));
+
+$("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)} の録画：${c.w} 勝 ${c.l} 敗${c.u?`（不明 ${c.u}）`:""}</h3>${r.summary?`<p>${esc(r.summary)}</p>`:""}<div class="band">`+r.matches.map(m=>`<div class="${m.result==="勝"?"w":m.result==="負"?"":"u"}">#${m.n}　${ts(m.t)}　${res(m.result)}<br>${esc(m.opp)}<br><small>${esc([m.name,m.note].filter(Boolean).join("／"))}</small></div>`).join("")+"</div>"}).join("");
+
+if(det.length){
+  const skip=R.filter(r=>!r.detail).map(r=>r.start);
+  $("dnote").textContent=`映像で追えた ${D.length} 回を載せています。色の付いた行は復帰ミスと、その疑いです。％は決め技を受ける直前の値、落下の行は落ち始めの値です。${skip.length?`${skip.join("・")} の録画は勝敗と戦闘力だけを読んでいて、この節から「技の集計」までには入っていません。`:""}`;
+  const row=d=>`<tr class="${d.kind.startsWith("復帰ミス")?"miss":""}">${mt(d.r,d.g)}<td class="n">${ts(d.t)}</td><td class="n">${esc(d.pct)}</td><td class="t">${esc(d.how)}</td><td class="n">${esc(d.where)}</td><td class="t">${esc(d.move)}<br><small>${esc(d.conf)}。${esc(d.why)}（${ts(d.hit)}）</small></td><td class="n">${d.kind.startsWith("復帰")?esc(d.kind):"いいえ"}</td></tr>`;
+  const h=["試合","時刻","％","経緯","場所","技と根拠（当たった時刻）","復帰ミス"];
+  tbl("dl",h,D.filter(d=>d.g.result!=="勝").map(row));
+  tbl("dw",h,D.filter(d=>d.g.result==="勝").map(row));
+  tbl("ms",["試合","勝敗","落ち始め","％","状況"],D.filter(isMiss).map(d=>`<tr>${mt(d.r,d.g)}<td>${res(d.g.result)}</td><td class="n">${ts(d.hit)}</td><td class="n">${esc(d.pct)}</td><td class="t">${esc(d.how)}</td></tr>`));
+  tbl("kt",["試合","時刻","相手の％","経緯","場所","決め技と根拠"],K.map(k=>`<tr>${mt(k.r,k.g)}<td class="n">${ts(k.t)}</td><td class="n">${esc(k.pct)}</td><td class="t">${esc(k.how)}</td><td class="n">${esc(k.where)}</td><td class="t">${esc(k.move)}<br><small>${esc(k.conf)}。${esc(k.why)}</small></td></tr>`));
+  const bars=(id,a)=>{const e=group(a,x=>x).map(([k,v])=>[k,v.length]).sort((x,y)=>(x[0].startsWith("その他")-y[0].startsWith("その他"))||y[1]-x[1]);const m=Math.max(1,...e.map(x=>x[1]));$(id).innerHTML=e.map(x=>`<span>${esc(x[0])}</span><span><i style="width:${x[1]/m*75}%"></i>${x[1]}</span>`).join("")};
+  $("kbh").textContent=`撃墜した決め技（${K.length} 回）`;$("dbh").textContent=`撃墜された原因（${D.length} 回）`;
+  bars("kb",K.map(k=>k.move));bars("db",D.map(d=>d.kind));
+}else $("detail").hidden=true;
+
+const g=M.filter(m=>m.before!=null&&m.oppBefore!=null&&m.result!=="不明"),hi=wl(g.filter(m=>m.oppBefore>m.before)),lo=wl(g.filter(m=>m.oppBefore<=m.before));
+$("gs").textContent=`両方の値を読めた ${g.length} 試合のうち、相手のほうが高かった試合は ${hi.w} 勝 ${hi.l} 敗、自分のほうが高かった（同じを含む）試合は ${lo.w} 勝 ${lo.l} 敗でした。相手の値は結果画面で最初に読めた値で、数字が動き始めたあとのことがあり、数万ずれている場合があります。`;
+tbl("gt",["試合","開始","相手の変動前","自分の変動前","差（相手−自分）","自分の変動後","勝敗"],M.map(m=>{const d=m.before!=null&&m.oppBefore!=null?m.oppBefore-m.before:null;return `<tr>${mt(m.r,m)}<td class="n">${ts(m.t)}</td><td class="n">${nf(m.oppBefore)}</td><td class="n">${nf(m.before)}</td><td class="n">${d==null?"—":(d>0?"+":d<0?"−":"")+nf(Math.abs(d))}</td><td class="n">${nf(m.after)}</td><td>${res(m.result)}</td></tr>`}));
+$("common").innerHTML=(day.method||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+$("notes").innerHTML=R.map(r=>`<h3>${esc(r.start)} の録画（${esc(r.file)}）</h3><ul>${(r.notes||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("");
+}
+</script>
+</body>
+</html>
