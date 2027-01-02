@@ -6,11 +6,15 @@
 """
 import json
 import pathlib
+import re
 import sys
 
 RESULTS = {"勝", "負", "不明"}
 WHERE = {"ステージ上", "崖のそば", "場外"}
+PERCENT = re.compile(r"\d+(\.\d)?")
 CONF = {"確か", "推定", "低い"}
+KIND = {"復帰ミス", "復帰ミスの疑い", "復帰阻止", "スマッシュ", "強攻撃", "空中攻撃", "必殺技", "投げ", "その他・不明"}
+MISS = {"横B で台の下や崖の下へ入った", "上B で崖をつかめなかった", "上B が届かなかった", "上B を出さなかった", "その他"}
 
 
 def check(day: dict) -> list[str]:
@@ -51,8 +55,12 @@ def check(day: dict) -> list[str]:
         if begins != sorted(begins):
             errors.append(f"{label}: 試合が時刻の順に並んでいない")
         span = dict(zip(numbers, zip(begins, [*begins[1:], rec["seconds"]])))
+        if not isinstance(rec.get("detail"), bool):
+            errors.append(f"{label}: detail が true か false ではない")
         for key in ("deaths", "kills"):
-            fields = "n t pct how where move conf why" + (" kind hit" if key == "deaths" else "")
+            if rec.get("detail") and not isinstance(rec.get(key), list):
+                errors.append(f"{label}: detail が true なのに {key} がない")
+            fields = "n t how where move conf why" + (" kind hit" if key == "deaths" else "")
             for x in rec.get(key) or []:
                 at = f"{label} {key} #{x.get('n')} {x.get('t')}秒"
                 if not need(x, fields, at):
@@ -61,6 +69,16 @@ def check(day: dict) -> list[str]:
                     errors.append(f"{at}: その番号の試合がない")
                 elif not span[x["n"]][0] <= x["t"] <= span[x["n"]][1]:
                     errors.append(f"{at}: 試合の時間の外")
+                # 読めなかったときは null と書く。書き忘れと区別するため、項目そのものは必須
+                if "pct" not in x:
+                    errors.append(f"{at}: pct がない")
+                elif x["pct"] is not None and not PERCENT.fullmatch(str(x["pct"])):
+                    errors.append(f"{at}: pct が数字ではない（{x['pct']}）")
+                if key == "deaths":
+                    if x["kind"] not in KIND:
+                        errors.append(f"{at}: kind が {x['kind']}")
+                    if x["kind"].startswith("復帰ミス") and x.get("miss") not in MISS:
+                        errors.append(f"{at}: miss（ミスの内容）が {x.get('miss')}")
                 if x["where"] not in WHERE:
                     errors.append(f"{at}: where が {x['where']}")
                 if x["conf"] not in CONF:

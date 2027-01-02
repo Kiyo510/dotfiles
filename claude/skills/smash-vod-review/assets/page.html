@@ -33,9 +33,6 @@ tr:last-child td{border-bottom:0}
 .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .t{min-width:15em}
 tr.miss{background:var(--mark)}
-.bars{display:grid;grid-template-columns:max-content 1fr;gap:6px 10px;align-items:center;font-size:13px;max-width:640px}
-.bars i{display:inline-block;height:14px;background:var(--bar);vertical-align:middle;margin-right:8px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 32px}
 li{margin-bottom:6px;max-width:46em}
 tr.grp td{font-weight:600;background:var(--bg)}
 nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:0 0 8px}
@@ -57,23 +54,20 @@ a{color:var(--win)}
 <div id="bands"></div>
 
 <section id="detail">
-<h2>撃墜された場面</h2>
-<p id="dnote"></p>
+<p class="sub" id="dnote"></p>
+<h2 id="msh"></h2>
+<p>崖に届く位置まで来ていて、落ちる間に攻撃を受けていないものを数えました。ゲームの結果画面の「自分で落ちた数」とは数え方が違います。</p>
+<h3>ミスの内容ごと</h3><div class="scroll"><table id="mg"></table></div>
+<h3>1 回ずつ</h3><div class="scroll"><table id="ms"></table></div>
+
+<h2 id="dh"></h2>
+<h3>技ごと</h3><div class="scroll"><table id="dg"></table></div>
 <h3>負けた試合</h3><div class="scroll"><table id="dl"></table></div>
 <h3>勝った試合</h3><div class="scroll"><table id="dw"></table></div>
 
-<h2>復帰ミス</h2>
-<p>崖に届く位置まで来ていて、落ちる間に攻撃を受けていないものを数えました。ゲームの結果画面の「自分で落ちた数」とは数え方が違います。</p>
-<div class="scroll"><table id="ms"></table></div>
-
-<h2>撃墜した場面</h2>
-<div class="scroll"><table id="kt"></table></div>
-
-<h2>技の集計</h2>
-<div class="two">
-<div><h3 id="kbh"></h3><div class="bars" id="kb"></div></div>
-<div><h3 id="dbh"></h3><div class="bars" id="db"></div></div>
-</div>
+<h2 id="kh"></h2>
+<h3>技ごと</h3><div class="scroll"><table id="kg"></table></div>
+<h3>1 回ずつ</h3><div class="scroll"><table id="kt"></table></div>
 </section>
 
 <h2>相手の戦闘力</h2>
@@ -124,16 +118,25 @@ $("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)}
 
 if(det.length){
   const skip=R.filter(r=>!r.detail).map(r=>r.start);
-  $("dnote").textContent=`映像で追えた ${D.length} 回を載せています。色の付いた行は復帰ミスと、その疑いです。％は決め技を受ける直前の値、落下の行は落ち始めの値です。${skip.length?`${skip.join("・")} の録画は勝敗と戦闘力だけを読んでいて、この節から「技の集計」までには入っていません。`:""}`;
-  const row=d=>`<tr class="${d.kind.startsWith("復帰ミス")?"miss":""}">${mt(d.r,d.g)}<td class="n">${ts(d.t)}</td><td class="n">${esc(d.pct)}</td><td class="t">${esc(d.how)}</td><td class="n">${esc(d.where)}</td><td class="t">${esc(d.move)}<br><small>${esc(d.conf)}。${esc(d.why)}（${ts(d.hit)}）</small></td><td class="n">${d.kind.startsWith("復帰")?esc(d.kind):"いいえ"}</td></tr>`;
-  const h=["試合","時刻","％","経緯","場所","技と根拠（当たった時刻）","復帰ミス"];
+  $("dnote").textContent=`ここから「撃墜したとき」までの％は、落ちた側のダメージです。技で落ちたものは当たる直前の値、落下は落ち始めの値を書いています。平均にサドンデス（300％から始まる）は入れていません。${skip.length?`${skip.join("・")} の録画は勝敗と戦闘力だけを読んでいて、この範囲には入っていません。`:""}`;
+  const pc=x=>x.pct==null?"読めず":esc(x.pct)+"%";
+  // 同じ技・同じ内容をまとめ、回数・平均％・最小〜最大・それぞれの場面を 1 行にする
+  const sum=(id,head,a,key,who)=>tbl(id,[head,"回数","平均％","最小〜最大","それぞれの場面"],group(a,key).sort((x,y)=>y[1].length-x[1].length).map(([k,v])=>{
+    const p=v.filter(x=>x.pct!=null&&!x.sudden).map(x=>Number(x.pct)),low=v.filter(x=>x.conf==="低い").length;
+    return `<tr><td>${esc(k)}${low?`<br><small>うち確度が低いもの ${low}</small>`:""}</td><td class="n">${v.length}</td><td class="n">${p.length?(p.reduce((x,y)=>x+y,0)/p.length).toFixed(0)+"%":"—"}</td><td class="n">${p.length?[...new Set([Math.min(...p).toFixed(0),Math.max(...p).toFixed(0)])].join("〜")+"%":"—"}</td><td class="t">${v.map(x=>`<span class="n">${esc(x.g.opp)} ${multi?esc(x.r.start)+" の ":""}${ts(x.t)}（${pc(x)}${x.sudden?"、サドンデス":""}）</span>`).join("、")}</td></tr>`}));
+  const ko=D.filter(d=>!d.kind.startsWith("復帰ミス")),ms=D.filter(isMiss),sus=D.filter(d=>d.kind==="復帰ミスの疑い");
+  const row=d=>`<tr class="${d.kind.startsWith("復帰ミス")?"miss":""}">${mt(d.r,d.g)}<td class="n">${ts(d.t)}</td><td class="n">${pc(d)}</td><td class="n">${esc(d.move)}<br><small>${esc(d.kind)}</small></td><td class="t">${esc(d.how)}</td><td class="n">${esc(d.where)}</td><td class="t"><small>${esc(d.conf)}。${esc(d.why)}（${ts(d.hit)}）</small></td></tr>`;
+  const h=["試合","時刻","自分の％","技","詳細","場所","技の確度と根拠（当たった時刻）"];
+  $("msh").textContent=`復帰ミスは ${ms.length} 回${sus.length?`（ほかに疑い ${sus.length} 回）`:""}`;
+  sum("mg","ミスの内容",[...ms,...sus],d=>d.miss+(isMiss(d)?"":"（疑い）"));
+  tbl("ms",["試合","勝敗","落ち始め","自分の％","ミスの内容","詳細"],[...ms,...sus].map(d=>`<tr>${mt(d.r,d.g)}<td>${res(d.g.result)}</td><td class="n">${ts(d.hit)}</td><td class="n">${pc(d)}</td><td>${esc(d.miss)}${isMiss(d)?"":"（疑い）"}</td><td class="t">${esc(d.how)}</td></tr>`));
+  $("dh").textContent=`撃墜されたとき（${D.length} 回、うち相手の技は ${ko.length} 回）`;
+  sum("dg","相手の技",ko,d=>d.move);
   tbl("dl",h,D.filter(d=>d.g.result!=="勝").map(row));
   tbl("dw",h,D.filter(d=>d.g.result==="勝").map(row));
-  tbl("ms",["試合","勝敗","落ち始め","％","状況"],D.filter(isMiss).map(d=>`<tr>${mt(d.r,d.g)}<td>${res(d.g.result)}</td><td class="n">${ts(d.hit)}</td><td class="n">${esc(d.pct)}</td><td class="t">${esc(d.how)}</td></tr>`));
-  tbl("kt",["試合","時刻","相手の％","経緯","場所","決め技と根拠"],K.map(k=>`<tr>${mt(k.r,k.g)}<td class="n">${ts(k.t)}</td><td class="n">${esc(k.pct)}</td><td class="t">${esc(k.how)}</td><td class="n">${esc(k.where)}</td><td class="t">${esc(k.move)}<br><small>${esc(k.conf)}。${esc(k.why)}</small></td></tr>`));
-  const bars=(id,a)=>{const e=group(a,x=>x).map(([k,v])=>[k,v.length]).sort((x,y)=>(x[0].startsWith("その他")-y[0].startsWith("その他"))||y[1]-x[1]);const m=Math.max(1,...e.map(x=>x[1]));$(id).innerHTML=e.map(x=>`<span>${esc(x[0])}</span><span><i style="width:${x[1]/m*75}%"></i>${x[1]}</span>`).join("")};
-  $("kbh").textContent=`撃墜した決め技（${K.length} 回）`;$("dbh").textContent=`撃墜された原因（${D.length} 回）`;
-  bars("kb",K.map(k=>k.move));bars("db",D.map(d=>d.kind));
+  $("kh").textContent=`撃墜したとき（${K.length} 回）`;
+  sum("kg","自分の技",K,k=>k.move);
+  tbl("kt",["試合","時刻","相手の％","技","詳細","場所","技の確度と根拠"],K.map(k=>`<tr>${mt(k.r,k.g)}<td class="n">${ts(k.t)}</td><td class="n">${pc(k)}</td><td class="n">${esc(k.move)}</td><td class="t">${esc(k.how)}</td><td class="n">${esc(k.where)}</td><td class="t"><small>${esc(k.conf)}。${esc(k.why)}</small></td></tr>`));
 }else $("detail").hidden=true;
 
 const g=M.filter(m=>m.before!=null&&m.oppBefore!=null&&m.result!=="不明"),hi=wl(g.filter(m=>m.oppBefore>m.before)),lo=wl(g.filter(m=>m.oppBefore<=m.before));

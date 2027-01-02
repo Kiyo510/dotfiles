@@ -15,5 +15,5 @@ for (const [id, element] of Object.entries(elements)) {
   if (bad) process.exitCode = 1;
   const plain = (s) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   console.log(`${id}: ${rows ? `${rows - 1} 行` : plain(text).slice(0, 200)}${bad ? " BAD" : ""}`);
-  if (id === "foes") text.split("</tr>").forEach((row) => console.log("   ", plain(row)));
+  if (["foes", "mg", "dg", "kg"].includes(id)) text.split("</tr>").forEach((row) => console.log("   ", plain(row)));
 }
