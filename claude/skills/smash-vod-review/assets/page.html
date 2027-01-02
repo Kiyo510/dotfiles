@@ -87,6 +87,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const ts=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const nf=v=>v==null?"読めず":v.toLocaleString("en-US");
 const tu=m=>m.timeup?`サドンデス（タイムアップ時 自分 ${m.timeup.me??"?"}%・相手 ${m.timeup.opp??"?"}%、ゲームでは${m.timeup.game}）`:"";
+// 切断: ゲームで勝ったのに戦闘力が動かなかった試合。どちらかの値が読めていなければ判定しない（null）
+const won=m=>(m.timeup?m.timeup.game:m.result)==="勝";
+const cut=m=>!won(m)?false:m.before==null||m.after==null?null:m.before===m.after;
 const res=r=>`<span class="${r==="勝"?"win":r==="負"?"lose":"sub"}">${esc(r)}</span>`;
 const R=day.recordings,multi=R.length>1;
 // 録画ごとの配列を 1 日分にまとめる。r=録画、g=試合
@@ -107,16 +110,18 @@ const all=wl(M),det=R.filter(r=>r.detail);
 const nums=[["勝敗",`${all.w} 勝 ${all.l} 敗`,`勝率 ${rate(all)}${all.u?`、ほかに不明 ${all.u}`:""}`]];
 const first=M.find(m=>m.before!=null)?.before,last=M.findLast(m=>m.after!=null)?.after;
 if(first!=null&&last!=null)nums.push(["世界戦闘力",(last>=first?"+":"−")+nf(Math.abs(last-first)),`${nf(first)} → ${nf(last)}`]);
+const cuts=M.filter(cut).length,cutUnknown=M.filter(m=>cut(m)===null).length;
+nums.push(["切断された",cuts+" 回",`勝っても戦闘力が動かない試合${cutUnknown?`。判定できない勝ち ${cutUnknown}`:""}`]);
 if(det.length)nums.push(["撃墜された（見えた分）",D.length+" 回"],["撃墜した（見えた分）",K.length+" 回"],["復帰ミス",D.filter(isMiss).length+" 回",`ほかに疑い ${D.filter(d=>d.kind==="復帰ミスの疑い").length} 回`]);
 $("nums").innerHTML=nums.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:""}</div>`).join("");
 
 const miss=new Map();D.filter(isMiss).forEach(d=>{const k=d.g.opp;miss.set(k,(miss.get(k)||0)+1)});
-tbl("foes",["相手のキャラ","試合","勝敗","勝率",...(det.length?["復帰ミス"]:[]),"試合（開始時刻）"],group(M,m=>m.opp).sort((a,b)=>b[1].length-a[1].length||wl(b[1]).w-wl(a[1]).w).map(([c,a])=>{
+tbl("foes",["相手のキャラ","試合","勝敗","勝率","切断",...(det.length?["復帰ミス"]:[]),"試合（開始時刻）"],group(M,m=>m.opp).sort((a,b)=>b[1].length-a[1].length||wl(b[1]).w-wl(a[1]).w).map(([c,a])=>{
   const k=wl(a);
-  return `<tr><td class="n">${esc(c)}</td><td class="n">${a.length}</td><td class="n">${k.w} 勝 ${k.l} 敗${k.u?`（不明 ${k.u}）`:""}</td><td class="n">${rate(k)}</td>${det.length?`<td class="n">${a.some(m=>m.r.detail)?miss.get(c)||0:"—"}</td>`:""}<td>${a.map(m=>`<span class="n">${multi?esc(m.r.start)+" ":""}#${m.n}（${ts(m.t)}）${res(m.result)}</span>`).join("、")}</td></tr>`}));
+  return `<tr><td class="n">${esc(c)}</td><td class="n">${a.length}</td><td class="n">${k.w} 勝 ${k.l} 敗${k.u?`（不明 ${k.u}）`:""}</td><td class="n">${rate(k)}</td><td class="n">${a.filter(cut).length}</td>${det.length?`<td class="n">${a.some(m=>m.r.detail)?miss.get(c)||0:"—"}</td>`:""}<td>${a.map(m=>`<span class="n">${multi?esc(m.r.start)+" ":""}#${m.n}（${ts(m.t)}）${res(m.result)}${cut(m)?"（切断）":""}</span>`).join("、")}</td></tr>`}));
 
 if(M.some(m=>m.timeup))$("tun").textContent="サドンデスになった試合は、タイムアップの時点で％が低いほうを勝ちとして数えています。ゲームの結果とは違うことがあります。";
-$("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)} の録画：${c.w} 勝 ${c.l} 敗${c.u?`（不明 ${c.u}）`:""}</h3>${r.summary?`<p>${esc(r.summary)}</p>`:""}<div class="band">`+r.matches.map(m=>`<div class="${m.result==="勝"?"w":m.result==="負"?"":"u"}">#${m.n}　${ts(m.t)}　${res(m.result)}<br>${esc(m.opp)}<br><small>${esc([m.name,tu(m),m.note].filter(Boolean).join("／"))}</small></div>`).join("")+"</div>"}).join("");
+$("bands").innerHTML=R.map(r=>{const c=wl(r.matches);return `<h3>${esc(r.start)} の録画：${c.w} 勝 ${c.l} 敗${c.u?`（不明 ${c.u}）`:""}</h3>${r.summary?`<p>${esc(r.summary)}</p>`:""}<div class="band">`+r.matches.map(m=>`<div class="${m.result==="勝"?"w":m.result==="負"?"":"u"}">#${m.n}　${ts(m.t)}　${res(m.result)}<br>${esc(m.opp)}<br><small>${esc([m.name,cut(m)?"切断":"",tu(m),m.note].filter(Boolean).join("／"))}</small></div>`).join("")+"</div>"}).join("");
 
 if(det.length){
   const skip=R.filter(r=>!r.detail).map(r=>r.start);
