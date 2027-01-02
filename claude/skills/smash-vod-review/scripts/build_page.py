@@ -9,8 +9,15 @@ import pathlib
 import re
 import sys
 
+import movelist
+
 RESULTS = {"勝", "負", "不明"}
 WHERE = {"ステージ上", "崖のそば", "場外"}
+# 撃墜された技は 上B・横強 などの用語で書く。落下・不明と、種類まで分からない空中攻撃も書ける
+MOVES = {
+    "deaths": [*movelist.TERMS, "なし（落下）", "空中攻撃", "不明"],
+    "kills": [*movelist.TERMS, "相手の落下", "空中攻撃", "不明"],
+}
 PERCENT = re.compile(r"\d+(\.\d)?")
 CONF = {"確か", "推定", "低い"}
 KIND = {"復帰ミス", "復帰ミスの疑い", "復帰阻止", "スマッシュ", "強攻撃", "空中攻撃", "必殺技", "投げ", "その他・不明"}
@@ -61,6 +68,8 @@ def check(day: dict) -> list[str]:
         for m in matches:
             if m["result"] not in RESULTS:
                 errors.append(f"{label} #{m['n']}: result が {m['result']}")
+            if not movelist.find(m["opp"]):
+                errors.append(f"{label} #{m['n']}: 相手のキャラ {m['opp']} が movelist.py の一覧にない")
             if (timeup := m.get("timeup")) is None:
                 continue
             percents = [timeup.get("me"), timeup.get("opp")]
@@ -96,6 +105,8 @@ def check(day: dict) -> list[str]:
                     errors.append(f"{at}: pct が数字ではない（{x['pct']}）")
                 if x.get("sudden") and x["n"] not in timeups:
                     errors.append(f"{at}: サドンデスの場面なのに、試合に timeup がない")
+                if x["move"] not in MOVES[key]:
+                    errors.append(f"{at}: move が用語でない（{x['move']}）。使えるもの: {'、'.join(MOVES[key])}")
                 if key == "deaths":
                     if x["kind"] not in KIND:
                         errors.append(f"{at}: kind が {x['kind']}")
